@@ -1642,7 +1642,8 @@ lista `mcpL`). Sete ferramentas novas, cinco de leitura e duas de gravação, to
    mesma regra da central). `enviar_mensagem` confere a janela de 24 horas (`GuardaDeEnvioDoWhatsapp::motivoParaTexto`)
    antes de propor; o resumo da proposta abre com o destino em destaque (`DESTINO:` primeiro nome e número da conversa,
    M1) e mostra o texto mascarado. `enviar_mensagem` tem limite próprio ao propor, no limitador da central
-   (`whatsapp_responder`, 20 por minuto) com uma chave por pessoa e outra pelo escritório: passou, recusa sem gravar a
+   (`whatsapp_responder`, 20 por minuto por pessoa; `conector_chamada` com chave própria, 120 por minuto pelo escritório,
+   maior que o da pessoa para os dois valerem): passou, recusa sem gravar a
    proposta (B10). O `reconferir` repete o
    portão, o B4, o "outro responsável", a guarda de envio e o segredo; a janela que fechou entre propor e confirmar recusa
    com o texto da central.

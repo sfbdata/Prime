@@ -130,10 +130,12 @@ final class WhatsappNoConectorGravacaoTest extends KernelTestCase
         self::assertCount(0, static::getContainer()->get('messenger.transport.whatsapp')->getSent());
     }
 
-    #[TestDox('B10: enviar_mensagem tem limite próprio por pessoa: a 21ª proposta no minuto recusa com a frase fixa e não grava')]
+    #[TestDox('B10: enviar_mensagem tem limite próprio por pessoa: a 21ª proposta no minuto recusa com a frase fixa e não grava, e a colega do mesmo escritório continua enviando')]
     public function testLimiteDeEnvioPorPessoa(): void
     {
-        // Uma requisição só (o reset dos serviços também zera o armazenamento do limitador).
+        $colegaId = (int) $this->colegaDoCenario()->getId();
+        $daColega = $this->chamadaDe($colegaId);
+        // A última chamadaDe: o reset dos serviços também zera o armazenamento do limitador.
         $chamada = $this->chamadaDe($this->pessoaId);
         $ferramenta = static::getContainer()->get(EnviarMensagemFerramenta::class);
         $argumentos = ['conversa_id' => $this->conversaId, 'texto' => 'Oi'];
@@ -143,6 +145,7 @@ final class WhatsappNoConectorGravacaoTest extends KernelTestCase
 
         $this->assertLimiteDeEnvio(fn () => $ferramenta->executar($argumentos, $chamada));
         self::assertSame(20, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM conector_ia_proposta'), 'a recusa não grava proposta');
+        self::assertSame('aguardando_confirmacao', $ferramenta->executar($argumentos, $daColega)->dados['estado'], 'o limite é da pessoa, não do escritório');
     }
 
     #[TestDox('B10: o limite de envio do escritório inteiro (soma das pessoas e dos apps) recusa quem ainda não enviou nada, sem gravar')]
@@ -150,7 +153,7 @@ final class WhatsappNoConectorGravacaoTest extends KernelTestCase
     {
         $chamada = $this->chamadaDe($this->pessoaId);
         // As colegas do escritório já gastaram a cota do minuto pelo conector.
-        static::getContainer()->get('limiter.whatsapp_responder')->create('conector-escritorio-' . $this->escritorioId)->consume(20);
+        static::getContainer()->get('limiter.conector_chamada')->create('whatsapp-envio-' . $this->escritorioId)->consume(120);
 
         $this->assertLimiteDeEnvio(fn () => static::getContainer()->get(EnviarMensagemFerramenta::class)->executar(['conversa_id' => $this->conversaId, 'texto' => 'Oi'], $chamada));
         self::assertSame(0, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM conector_ia_proposta'));

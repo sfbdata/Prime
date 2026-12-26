@@ -57,6 +57,7 @@ final class EnviarMensagemFerramenta implements FerramentaDoConector
         private readonly PropostasDoConector $propostas,
         private readonly ResponderConversaUseCase $responder,
         private readonly RateLimiterFactoryInterface $whatsappResponderLimiter,
+        private readonly RateLimiterFactoryInterface $conectorChamadaLimiter,
     ) {
     }
 
@@ -151,17 +152,24 @@ final class EnviarMensagemFerramenta implements FerramentaDoConector
     }
 
     /**
-     * O limite de envio do conector (B10): primeiro o da pessoa no escritório, depois o do escritório inteiro. As chaves
-     * começam com `conector-` para não dividir a cota com a central, que usa `<pessoa>-<conversa>` no mesmo limitador.
+     * O limite de envio do conector (B10), sem limitador novo: primeiro o da pessoa no escritório, no `whatsapp_responder`
+     * (20 por minuto, chave `conector-pessoa-<escritório>-<pessoa>`, que não divide a cota com a central, de chave
+     * `<pessoa>-<conversa>`); depois o do escritório inteiro, a soma das pessoas e dos apps, no `conector_chamada`
+     * (120 por minuto, chave `whatsapp-envio-<escritório>`, que não divide a cota com o portão do conector, de chave
+     * `<pessoa>:<escritório>`). O teto do escritório tem de ser maior que o da pessoa: com os dois iguais, o do
+     * escritório chegaria ao fim junto com o da primeira pessoa e o da pessoa nunca recusaria sozinho.
      *
      * @throws ErroDaFerramenta
      */
     private function exigirLimite(ChamadaDoConector $chamada): void
     {
         $escritorioId = (int) $chamada->contexto->escritorio->getId();
-        $chaves = ['conector-pessoa-' . $escritorioId . '-' . (int) $chamada->contexto->pessoa->getId(), 'conector-escritorio-' . $escritorioId];
-        foreach ($chaves as $chave) {
-            if (!$this->whatsappResponderLimiter->create($chave)->consume(1)->isAccepted()) {
+        $limites = [
+            [$this->whatsappResponderLimiter, 'conector-pessoa-' . $escritorioId . '-' . (int) $chamada->contexto->pessoa->getId()],
+            [$this->conectorChamadaLimiter, 'whatsapp-envio-' . $escritorioId],
+        ];
+        foreach ($limites as [$limitador, $chave]) {
+            if (!$limitador->create($chave)->consume(1)->isAccepted()) {
                 throw new ErroDaFerramenta(self::MOTIVO_LIMITE, self::LIMITE);
             }
         }
