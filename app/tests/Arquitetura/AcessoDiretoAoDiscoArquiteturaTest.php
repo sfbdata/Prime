@@ -60,7 +60,7 @@ final class AcessoDiretoAoDiscoArquiteturaTest extends TestCase
         // Zip da aba Documentos: lock por escritório e o tamanho do .zip gerado.
         'src/Pasta/Service/VagasDeZipDoEscritorio.php'             => 'lock files das vagas de zip',
         'src/Pasta/UseCase/MontarZipDeDocumentosUseCase.php'       => 'monta e mede o .zip gerado (ZipArchive), na área temporária',
-        'src/Pasta/UseCase/UploadPecaUseCase.php'                  => 'só lê: abre o upload em trânsito com ZipArchive para conferir o DOCX',
+        'src/Shared/Service/ConferenteDeTipoDeArquivo.php'         => 'só lê: abre o upload em trânsito (ZipArchive e os primeiros bytes) para provar o tipo que o finfo deu como genérico',
         'src/Pasta/Service/PreviaDeDocumentoOffice.php'            => 'só lê: ZipArchive somente leitura confere o índice do pacote (zip bomb) do arquivo já materializado na área temporária',
         'src/Shared/Texto/ExtratorDeTextoDocx.php'                 => 'só lê: ZipArchive somente leitura abre o DOCX materializado na AreaTemporariaPrivada (apagada no finally)',
         'src/Shared/Texto/LeitorDeTextoDoOdt.php'                  => 'só lê: ZipArchive somente leitura abre o ODT materializado na AreaTemporariaPrivada (apagada no finally)',
