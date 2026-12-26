@@ -344,6 +344,11 @@ whatsapp:
         texto_pronto: Ready-made text for the client
         copiar: Copy
         fechar: Close
+        botao: Code of the day
+        botao_dica: Verification code of the day. It changes at 00:00 and lets the client check any charge made on behalf of the office.
+        enviar_na_conversa: Send in this chat
+        enviar_aviso: Send warning to the client
+        enviar_aviso_dica: Sends the standard text that explains to the client how to check any charge
         limite: Too many checks in a row. Wait a few minutes and try again.
         falha: Could not reach the server right now. Try again.
         roteiro:

@@ -34,6 +34,12 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[CoversClass(DataParaOGoogle::class)]
 final class SincronizacaoDeDatasComGoogleTest extends KernelTestCase
 {
+    /**
+     * O "agora" da sincronia, fixo no meio do ano. A janela vai de 30 dias antes a 365 dias depois, então entre 25/12 e
+     * 24/01 o relógio real põe dois Natais nela (o deste ano e o do próximo) e o teste, que procura um só, falhava.
+     */
+    private const AGORA = '2026-06-15 12:00:00';
+
     private GoogleFalso $google;
 
     protected function setUp(): void
@@ -226,8 +232,9 @@ final class SincronizacaoDeDatasComGoogleTest extends KernelTestCase
     /** O próximo dia/mês dentro da janela (de 30 dias atrás em diante), em Y-m-d. */
     private function proximo(string $mesDia): string
     {
-        $limite = (new \DateTimeImmutable('-30 days'))->format('Y-m-d');
-        $ano = (int) date('Y');
+        $agora = new \DateTimeImmutable(self::AGORA);
+        $limite = $agora->modify('-30 days')->format('Y-m-d');
+        $ano = (int) $agora->format('Y');
         $data = $ano . '-' . $mesDia;
 
         return $data >= $limite ? $data : ($ano + 1) . '-' . $mesDia;
@@ -247,7 +254,7 @@ final class SincronizacaoDeDatasComGoogleTest extends KernelTestCase
     /** @return array<string, int> */
     private function sincronizar(ConexaoGoogleAgenda $conexao): array
     {
-        $r = static::getContainer()->get(SincronizarGoogleAgendaUseCase::class)->executar((int) $conexao->getId(), new \DateTimeImmutable());
+        $r = static::getContainer()->get(SincronizarGoogleAgendaUseCase::class)->executar((int) $conexao->getId(), new \DateTimeImmutable(self::AGORA));
         $this->em()->clear();
 
         return $r ?? ['ocupada' => true];
