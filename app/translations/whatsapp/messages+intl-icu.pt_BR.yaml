@@ -2,6 +2,11 @@
 # Textos literais do desenho. Spec: docs/specs/whatsapp-api-oficial-1812.md.
 whatsapp:
     titulo: WhatsApp
+    # Topo do módulo, F07 (desenho L271, C33): a hora vem do pré-carregamento (A10).
+    topo:
+        cache: Caixa carregada na entrada do sistema
+        cache_atualizada: ' · atualizada às {hora}'
+        cache_dica: A caixa é carregada no login e atualizada em segundo plano. Não existe a sincronização com o aparelho que o WhatsApp Web precisa fazer a cada abertura.
     # Tela "Conectar WhatsApp" (`semLigar`): F11, F12, F13 e os quatro termos de C02.
     conectar:
         titulo: Conecte seu WhatsApp ao BlueJus
@@ -365,6 +370,12 @@ whatsapp:
         texto_pronto: Texto pronto para o cliente
         copiar: Copiar
         fechar: Fechar
+        # Ligação com a central (F09 no topo, F54 no cabeçalho da conversa, os dois envios do modal).
+        botao: Código do dia
+        botao_dica: Código de verificação do dia. Muda às 00:00 e serve para o cliente conferir qualquer cobrança feita em nome do escritório.
+        enviar_na_conversa: Enviar nesta conversa
+        enviar_aviso: Enviar aviso ao cliente
+        enviar_aviso_dica: Manda o texto padrão que explica ao cliente como conferir qualquer cobrança
         # Estados do sistema que o protótipo não tem (ele confere no navegador, sem limite nem rede).
         limite: Muitas conferências seguidas. Espere alguns minutos e tente de novo.
         falha: Não foi possível falar com o servidor agora. Tente de novo.
@@ -393,6 +404,18 @@ whatsapp:
                 titulo: Formato inválido.
                 descricao: 'O código tem duas letras e três números, como {exemplo}. Peça ao cliente que copie exatamente o que recebeu.'
                 texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
+    # Aba Alerta (F121, F122, C28; PR 5.2). Avisos e recusas das rotas JSON da aba.
+    alerta:
+        aviso:
+            mais_antigo_substituido: 'O modelo mais antigo, {nome}, foi substituído.'
+        recusa:
+            so_primario: Só o responsável pelo WhatsApp do escritório usa a aba Alerta.
+            modelo_nao_encontrado: Modelo não encontrado.
+            nome_vazio: Dê um nome ao modelo.
+            nome_longo: 'O nome do modelo tem no máximo {maximo} caracteres.'
+            texto_vazio: Escreva o texto do alerta.
+            texto_longo: 'O texto do alerta tem no máximo {maximo} caracteres.'
+            numero_invalido: Número do golpista inválido. Confira o DDD e os dígitos.
 
     # ---- PR 2.5b (modelos de mensagem): rótulos e recusas das rotas /whatsapp/modelos, texto do desenho 22 onde existe.
     modelos:

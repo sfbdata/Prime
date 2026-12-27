@@ -122,11 +122,41 @@ final class WhatsappNoConectorGravacaoTest extends KernelTestCase
 
         self::assertSame('aguardando_confirmacao', $resposta->dados['estado']);
         $resumo = $resposta->dados['proposta']['resumo'];
+        self::assertStringStartsWith('DESTINO: Maria, conversa ' . $this->conversaId . '.', $resumo, 'M1: o destino abre o resumo, em destaque');
         self::assertStringContainsString('Maria (conversa ' . $this->conversaId . ')', $resumo);
         self::assertStringNotContainsString('Silva', $resumo);
         self::assertStringNotContainsString('529.982.247-25', $resumo, 'o resumo mascara o texto');
         self::assertSame($saidas, $this->mensagensNoBanco($this->conversaId, 'saida'), 'a proposta não grava mensagem');
         self::assertCount(0, static::getContainer()->get('messenger.transport.whatsapp')->getSent());
+    }
+
+    #[TestDox('B10: enviar_mensagem tem limite próprio por pessoa: a 21ª proposta no minuto recusa com a frase fixa e não grava, e a colega do mesmo escritório continua enviando')]
+    public function testLimiteDeEnvioPorPessoa(): void
+    {
+        $colegaId = (int) $this->colegaDoCenario()->getId();
+        $daColega = $this->chamadaDe($colegaId);
+        // A última chamadaDe: o reset dos serviços também zera o armazenamento do limitador.
+        $chamada = $this->chamadaDe($this->pessoaId);
+        $ferramenta = static::getContainer()->get(EnviarMensagemFerramenta::class);
+        $argumentos = ['conversa_id' => $this->conversaId, 'texto' => 'Oi'];
+        for ($i = 0; $i < 20; ++$i) {
+            self::assertSame('aguardando_confirmacao', $ferramenta->executar($argumentos, $chamada)->dados['estado']);
+        }
+
+        $this->assertLimiteDeEnvio(fn () => $ferramenta->executar($argumentos, $chamada));
+        self::assertSame(20, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM conector_ia_proposta'), 'a recusa não grava proposta');
+        self::assertSame('aguardando_confirmacao', $ferramenta->executar($argumentos, $daColega)->dados['estado'], 'o limite é da pessoa, não do escritório');
+    }
+
+    #[TestDox('B10: o limite de envio do escritório inteiro (soma das pessoas e dos apps) recusa quem ainda não enviou nada, sem gravar')]
+    public function testLimiteDeEnvioPorEscritorio(): void
+    {
+        $chamada = $this->chamadaDe($this->pessoaId);
+        // As colegas do escritório já gastaram a cota do minuto pelo conector.
+        static::getContainer()->get('limiter.conector_chamada')->create('whatsapp-envio-' . $this->escritorioId)->consume(120);
+
+        $this->assertLimiteDeEnvio(fn () => static::getContainer()->get(EnviarMensagemFerramenta::class)->executar(['conversa_id' => $this->conversaId, 'texto' => 'Oi'], $chamada));
+        self::assertSame(0, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM conector_ia_proposta'));
     }
 
     #[TestDox('enviar_mensagem confirmada pelo confirmar_acao: grava a mensagem pendente e a põe na fila do WhatsApp')]
@@ -366,6 +396,17 @@ final class WhatsappNoConectorGravacaoTest extends KernelTestCase
         self::assertSame(1, $this->mensagensNoBanco($this->conversaId, 'saida'), 'só a enviada do cenário');
         self::assertSame(0, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM conector_ia_proposta'));
         self::assertCount(0, static::getContainer()->get('messenger.transport.whatsapp')->getSent());
+    }
+
+    private function assertLimiteDeEnvio(callable $envio): void
+    {
+        try {
+            $envio();
+            self::fail('o envio devia recusar pelo limite');
+        } catch (ErroDaFerramenta $e) {
+            self::assertSame(EnviarMensagemFerramenta::MOTIVO_LIMITE, $e->motivo);
+            self::assertSame(EnviarMensagemFerramenta::LIMITE, $e->getMessage());
+        }
     }
 
     private function confirmar(RespostaDaFerramenta $proposta): RespostaDaFerramenta

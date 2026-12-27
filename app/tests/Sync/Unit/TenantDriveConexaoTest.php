@@ -83,4 +83,68 @@ final class TenantDriveConexaoTest extends TestCase
         self::assertNull($conexao->getRootFolderId());
         self::assertSame($por, $conexao->getConectadoPor(), 'histórico de quem conectou é preservado');
     }
+
+    #[TestDox('recusa do token: a conexão ativa para, fica "precisa reconectar" e mantém pasta-raiz e reconhecimento; só a primeira vez conta')]
+    public function testMarcarPrecisaReconectar(): void
+    {
+        $conexao = $this->novaConexao();
+        $conexao->registrarCredenciais('blob-cifrado', 'dono@escritorio.com', 'drive', new User());
+        $conexao->definirRootFolder('1WBY-folder-id');
+        $conexao->concluirReconhecimento();
+        self::assertFalse($conexao->precisaReconectar());
+
+        self::assertTrue($conexao->marcarPrecisaReconectar());
+
+        self::assertFalse($conexao->isAtivo());
+        self::assertFalse($conexao->estaPronta(), 'a rodada não pode tentar de novo');
+        self::assertTrue($conexao->precisaReconectar());
+        self::assertSame('1WBY-folder-id', $conexao->getRootFolderId());
+        self::assertSame(TenantDriveConexao::RECONHECIMENTO_CONCLUIDO, $conexao->getReconhecimento());
+        self::assertFalse($conexao->marcarPrecisaReconectar(), 'a segunda recusa não avisa de novo');
+    }
+
+    #[TestDox('reconectar (credencial nova) reativa a conexão marcada, com a mesma pasta-raiz')]
+    public function testReconectarReativa(): void
+    {
+        $conexao = $this->novaConexao();
+        $conexao->registrarCredenciais('blob-antigo', 'dono@escritorio.com', 'drive', new User());
+        $conexao->definirRootFolder('1WBY-folder-id');
+        $conexao->marcarPrecisaReconectar();
+
+        $conexao->registrarCredenciais('blob-novo', 'dono@escritorio.com', 'drive', new User());
+
+        self::assertTrue($conexao->estaPronta());
+        self::assertFalse($conexao->precisaReconectar());
+        self::assertSame('1WBY-folder-id', $conexao->getRootFolderId());
+    }
+
+    #[TestDox('trocar a pasta-raiz de uma conexão marcada não a reativa: o token continua recusado')]
+    public function testTrocarPastaNaoReativaMarcada(): void
+    {
+        $conexao = $this->novaConexao();
+        $conexao->registrarCredenciais('blob-antigo', 'dono@escritorio.com', 'drive', new User());
+        $conexao->definirRootFolder('1WBY-folder-id');
+        $conexao->marcarPrecisaReconectar();
+
+        $conexao->definirRootFolder('outra-pasta');
+
+        self::assertFalse($conexao->estaPronta());
+        self::assertTrue($conexao->precisaReconectar());
+        self::assertSame('outra-pasta', $conexao->getRootFolderId());
+    }
+
+    #[TestDox('conexão nunca ativada ou desconectada não marca nem conta como "precisa reconectar"')]
+    public function testSemConexaoAtivaNaoMarca(): void
+    {
+        $conexao = $this->novaConexao();
+        self::assertFalse($conexao->marcarPrecisaReconectar());
+        self::assertFalse($conexao->precisaReconectar());
+
+        $conexao->registrarCredenciais('blob-cifrado', 'dono@escritorio.com', 'drive', new User());
+        $conexao->definirRootFolder('1WBY-folder-id');
+        $conexao->desconectar();
+
+        self::assertFalse($conexao->marcarPrecisaReconectar());
+        self::assertFalse($conexao->precisaReconectar());
+    }
 }

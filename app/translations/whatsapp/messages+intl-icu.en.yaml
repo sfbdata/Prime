@@ -1,6 +1,10 @@
 # ---- WhatsApp through Meta's official API (whatsapp/*), design docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html
 whatsapp:
     titulo: WhatsApp
+    topo:
+        cache: Inbox loaded when you signed in
+        cache_atualizada: ' · updated at {hora}'
+        cache_dica: The inbox is loaded at sign-in and updated in the background. There is none of the phone sync that WhatsApp Web needs every time it opens.
     conectar:
         titulo: Connect your WhatsApp to BlueJus
         paragrafo_finalidade: The integration brings WhatsApp service into BlueJus, so authorized team members can see and answer conversations through the system, without sharing the phone.
@@ -348,6 +352,11 @@ whatsapp:
         texto_pronto: Ready-made text for the client
         copiar: Copy
         fechar: Close
+        botao: Code of the day
+        botao_dica: Verification code of the day. It changes at 00:00 and lets the client check any charge made on behalf of the office.
+        enviar_na_conversa: Send in this chat
+        enviar_aviso: Send warning to the client
+        enviar_aviso_dica: Sends the standard text that explains to the client how to check any charge
         limite: Too many checks in a row. Wait a few minutes and try again.
         falha: Could not reach the server right now. Try again.
         roteiro:
@@ -375,6 +384,18 @@ whatsapp:
                 titulo: Invalid format.
                 descricao: 'The code has two letters and three digits, like {exemplo}. Ask the client to copy exactly what they received.'
                 texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
+    # Alert tab (F121, F122, C28; PR 5.2). Notices and refusals of the tab's JSON routes.
+    alerta:
+        aviso:
+            mais_antigo_substituido: 'The oldest template, {nome}, was replaced.'
+        recusa:
+            so_primario: Only the office's WhatsApp owner can use the Alert tab.
+            modelo_nao_encontrado: Template not found.
+            nome_vazio: Give the template a name.
+            nome_longo: 'The template name has at most {maximo} characters.'
+            texto_vazio: Write the alert text.
+            texto_longo: 'The alert text has at most {maximo} characters.'
+            numero_invalido: Invalid scammer number. Check the area code and digits.
 
     # ---- PR 2.5b (message templates): labels and refusals of the /whatsapp/modelos routes.
     modelos:

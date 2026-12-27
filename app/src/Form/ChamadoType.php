@@ -7,6 +7,7 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\ServiceDesk\Chamado;
 use App\Entity\Tenant\Tenant;
 use App\Repository\UserRepository;
+use App\Shared\Validacao\TipoDeArquivoConferido;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -17,6 +18,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\Sequentially;
 
 class ChamadoType extends AbstractType
 {
@@ -80,22 +82,26 @@ class ChamadoType extends AbstractType
                 ],
                 'constraints' => [
                     new All([
-                        new File(
-                            maxSize: '10M',
-                            mimeTypes: [
-                                'application/pdf',
-                                'application/msword',
-                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                                'application/vnd.ms-excel',
-                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                                'image/jpeg',
-                                'image/png',
-                                'image/gif',
-                                'application/zip',
-                                'text/plain',
-                            ],
-                            mimeTypesMessage: 'Arquivo não permitido. Tipos aceitos: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG, GIF, ZIP, TXT',
-                        )
+                        // O tipo é conferido pelo conteúdo (TipoDeArquivoConferido), não só pelo finfo do Assert\File:
+                        // o .docx com docProps/ antes de word/ e o PDF com bytes antes do %PDF- chegam como genéricos.
+                        new Sequentially([
+                            new File(maxSize: '10M'),
+                            new TipoDeArquivoConferido(
+                                tipos: [
+                                    'application/pdf',
+                                    'application/msword',
+                                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                    'application/vnd.ms-excel',
+                                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                    'image/jpeg',
+                                    'image/png',
+                                    'image/gif',
+                                    'application/zip',
+                                    'text/plain',
+                                ],
+                                mensagem: 'Arquivo não permitido. Tipos aceitos: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG, GIF, ZIP, TXT',
+                            ),
+                        ]),
                     ])
                 ],
             ]);

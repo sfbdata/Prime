@@ -9,6 +9,10 @@ sync:
         status: Status
         ativa: Ativa
         falta_pasta_raiz: Falta a pasta-raiz
+        precisa_reconectar: Precisa reconectar
+        precisa_reconectar_explicacao: 'O Google deixou de aceitar o acesso a esta conta, e o envio ao Drive parou. Clique em "Reconectar conta" e autorize de novo: a pasta-raiz continua a mesma.'
+        aviso_reconectar: O Google Drive do escritório precisa ser reconectado
+        aviso_reconectar_texto: 'O Google deixou de aceitar o acesso à conta do Drive, e o envio das pastas parou. Abra a tela do Drive e clique em "Reconectar conta".'
         pasta_raiz: Pasta-raiz
         nao_informado: Não informado
         conectado_em: Conectado em

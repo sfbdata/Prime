@@ -84,4 +84,29 @@ final class RegrasDoModelo
             }
         }
     }
+
+    /**
+     * Os valores do envio de um modelo: um para cada variável `{{n}}` do corpo, cada um de 1 a 1.024 caracteres (o
+     * limite da Meta para o parâmetro). Devolve os valores sem espaço nas pontas.
+     *
+     * @param list<string> $valores
+     *
+     * @return list<string>
+     *
+     * @throws PedidoRecusadoNoWhatsapp
+     */
+    public static function conferirValores(ModeloDoWhatsapp $modelo, array $valores): array
+    {
+        $valores = array_map(static fn (string $v): string => trim($v), $valores);
+        if (\count($valores) !== $modelo->quantidadeDeVariaveis()) {
+            throw new PedidoRecusadoNoWhatsapp('Preencha cada campo do modelo.');
+        }
+        foreach ($valores as $valor) {
+            if ('' === $valor || mb_strlen($valor) > self::TAMANHO_DO_TEXTO) {
+                throw new PedidoRecusadoNoWhatsapp(\sprintf('Cada campo do modelo tem de 1 a %d caracteres.', self::TAMANHO_DO_TEXTO));
+            }
+        }
+
+        return $valores;
+    }
 }

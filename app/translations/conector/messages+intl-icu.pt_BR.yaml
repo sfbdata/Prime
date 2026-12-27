@@ -112,6 +112,7 @@ conector:
             rascunhar_resposta: 'Escrever um rascunho de resposta no WhatsApp, sem enviar'
             registrar_nota_interna: 'Anotar na conversa do WhatsApp o que foi apurado, visível só para a equipe'
             enviar_mensagem: 'Enviar mensagem ao cliente pelo WhatsApp, só depois da sua confirmação'
+            exportar_registro: 'Gerar o registro do atendimento do WhatsApp com selo e código de validação, para juntar à pasta'
             confirmar_acao: Confirmar a ação proposta
         desconectar:
             titulo: Desconectar

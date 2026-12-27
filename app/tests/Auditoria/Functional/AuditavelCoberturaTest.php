@@ -509,6 +509,10 @@ final class AuditavelCoberturaTest extends KernelTestCase
         \App\Whatsapp\Entity\ConsentimentoDoWhatsapp::class,
         \App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp::class,
         \App\Whatsapp\Entity\EventoRecebidoDoWhatsapp::class,
+        // A fila de cada envio em massa (PR 3.1), contato a contato: o audit_log, que sobrevive à purga, copiaria o contato
+        // de cada destino, e a situação muda a cada envio. A campanha é Auditavel; o início e o fim dela vão para a
+        // `whatsapp_trilha`.
+        \App\Whatsapp\Entity\DestinoDaCampanha::class,
         // Registro exportado e link do pacote do WhatsApp (PR 2.6): o registro já é o próprio rastro da exportação,
         // gravado uma vez só (código, impressões, quem e quando), e cada exportação, pacote e download vai para a
         // `whatsapp_trilha` no mesmo COMMIT. No audit_log, que sobrevive à purga, copiaria dado do contato (como no

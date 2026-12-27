@@ -10,6 +10,7 @@ use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\RemocaoAposTransacao;
 use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Shared\Http\FonteDeUploadHttp;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use App\Voto\Armazenamento\ChavesDoVoto;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
@@ -85,7 +86,7 @@ final class AnexarEditalDaAssembleiaUseCase
         if ($arquivo->getSize() > self::TAMANHO_MAX) {
             throw new OperacaoInvalidaNaAssembleiaException('O edital deve ter no máximo 10 MB.');
         }
-        if ('application/pdf' !== $arquivo->getMimeType()) {
+        if ('application/pdf' !== ConferenteDeTipoDeArquivo::tipoDoArquivo($arquivo->getPathname(), $arquivo->getMimeType() ?? '', $arquivo->getClientOriginalName())) {
             throw new OperacaoInvalidaNaAssembleiaException('Formato não permitido. O edital deve ser um arquivo PDF.');
         }
     }

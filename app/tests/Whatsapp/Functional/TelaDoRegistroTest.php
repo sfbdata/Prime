@@ -157,7 +157,9 @@ final class TelaDoRegistroTest extends JusPrimeWebTestCase
         self::assertStringContainsString('window.BJWhatsappRegistro = { exportar: exportar, pacote: pacote, auditoria: auditoria }', $js);
         self::assertStringContainsString("'X-CSRF-Token': D.csrf", $js);
         self::assertStringContainsString("document.querySelectorAll('[data-wr-aud-abrir]')", $js);
-        self::assertStringContainsString('.wa-tela .waAud { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #0b3550; background: #eef3f6;', $css);
+        // O selo do topo divide a regra com o Código do dia: uma só, em whatsapp-central.css.
+        self::assertStringNotContainsString('.wa-tela .waAud {', $css);
+        self::assertStringContainsString('.wa-tela .waAud { display:flex; align-items:center; gap:5px; font-size:11.5px; color:#0b3550; background:#eef3f6;', (string) file_get_contents($base . '/public/css/whatsapp-central.css'));
         self::assertStringContainsString('rgba(8,24,34,.55)', $css);
         self::assertStringContainsString('width: min(760px, 100%)', $css);
         self::assertStringContainsString('#e9f3fb', $css);
