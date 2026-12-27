@@ -2,6 +2,11 @@
 # Textos literais do desenho. Spec: docs/specs/whatsapp-api-oficial-1812.md.
 whatsapp:
     titulo: WhatsApp
+    # Topo do módulo, F07 (desenho L271, C33): a hora vem do pré-carregamento (A10).
+    topo:
+        cache: Caixa carregada na entrada do sistema
+        cache_atualizada: ' · atualizada às {hora}'
+        cache_dica: A caixa é carregada no login e atualizada em segundo plano. Não existe a sincronização com o aparelho que o WhatsApp Web precisa fazer a cada abertura.
     # Tela "Conectar WhatsApp" (`semLigar`): F11, F12, F13 e os quatro termos de C02.
     conectar:
         titulo: Conecte seu WhatsApp ao BlueJus
@@ -32,6 +37,21 @@ whatsapp:
         # PR 2.6: a conversa não existe no escritório ou a pessoa não a vê (B4).
         conversa_nao_encontrada: Conversa não encontrada.
         em_andamento: Outro aceite deste escritório acabou de ser registrado. Recarregue a página para ver a conexão.
+        # Atendimento da central (PR 2.3): ações da conversa, etiquetas e respostas rápidas.
+        nao_encontrado: Não encontrado. A lista pode estar desatualizada; recarregue a página.
+        so_primario_edita: Só o usuário primário do escritório cria, edita e exclui respostas rápidas.
+        atendimento_finalizado: Este atendimento já foi finalizado.
+        atendimento_aberto: Este atendimento já está aberto.
+        transferir_quem: Escolha alguém da equipe com acesso ao WhatsApp.
+        transferir_mesmo: A conversa já está com essa pessoa.
+        etiqueta_nome: O nome da etiqueta precisa ter de 1 a 40 caracteres.
+        etiqueta_em_andamento: Outra pessoa acabou de criar esta etiqueta. Abra as etiquetas de novo para marcar a conversa.
+        atendimento_de_outro: Este atendimento está com outra pessoa da equipe. Só o usuário primário assume, transfere, finaliza ou arquiva o atendimento de outra pessoa.
+        ja_assumida: Outra pessoa da equipe assumiu este atendimento agora. Atualize a lista para ver quem está com ele.
+        resposta_atalho: 'O atalho começa com / e tem de 2 a 30 caracteres: letras minúsculas, números, - e _.'
+        resposta_atalho_repetido: Já existe uma resposta rápida com este atalho.
+        resposta_titulo: O título precisa ter de 1 a 80 caracteres.
+        resposta_texto: Escreva o texto da resposta, com até 4096 caracteres.
     # PR 2.6: a folha do PDF "Registro de atendimento por WhatsApp" (desenho 22, T7; inventário 1734 a 1741).
     registro:
         titulo: Registro de atendimento por WhatsApp
@@ -346,6 +366,12 @@ whatsapp:
         texto_pronto: Texto pronto para o cliente
         copiar: Copiar
         fechar: Fechar
+        # Ligação com a central (F09 no topo, F54 no cabeçalho da conversa, os dois envios do modal).
+        botao: Código do dia
+        botao_dica: Código de verificação do dia. Muda às 00:00 e serve para o cliente conferir qualquer cobrança feita em nome do escritório.
+        enviar_na_conversa: Enviar nesta conversa
+        enviar_aviso: Enviar aviso ao cliente
+        enviar_aviso_dica: Manda o texto padrão que explica ao cliente como conferir qualquer cobrança
         # Estados do sistema que o protótipo não tem (ele confere no navegador, sem limite nem rede).
         limite: Muitas conferências seguidas. Espere alguns minutos e tente de novo.
         falha: Não foi possível falar com o servidor agora. Tente de novo.
@@ -374,6 +400,18 @@ whatsapp:
                 titulo: Formato inválido.
                 descricao: 'O código tem duas letras e três números, como {exemplo}. Peça ao cliente que copie exatamente o que recebeu.'
                 texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
+    # Aba Alerta (F121, F122, C28; PR 5.2). Avisos e recusas das rotas JSON da aba.
+    alerta:
+        aviso:
+            mais_antigo_substituido: 'O modelo mais antigo, {nome}, foi substituído.'
+        recusa:
+            so_primario: Só o responsável pelo WhatsApp do escritório usa a aba Alerta.
+            modelo_nao_encontrado: Modelo não encontrado.
+            nome_vazio: Dê um nome ao modelo.
+            nome_longo: 'O nome do modelo tem no máximo {maximo} caracteres.'
+            texto_vazio: Escreva o texto do alerta.
+            texto_longo: 'O texto do alerta tem no máximo {maximo} caracteres.'
+            numero_invalido: Número do golpista inválido. Confira o DDD e os dígitos.
 
     # ---- PR 2.5b (modelos de mensagem): rótulos e recusas das rotas /whatsapp/modelos, texto do desenho 22 onde existe.
     modelos:
@@ -397,3 +435,4 @@ whatsapp:
             categoria: Escolha a categoria do modelo, Marketing ou Utilidade.
             desconectado: O WhatsApp deste escritório não está conectado.
             muitos_envios: Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.
+            muitos_pedidos: Muitas alterações seguidas nos modelos. Aguarde um instante e tente de novo.

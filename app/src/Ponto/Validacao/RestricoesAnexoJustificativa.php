@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Ponto\Validacao;
 
+use App\Shared\Validacao\TipoDeArquivoConferido;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\Sequentially;
 
 /**
  * Regra única do anexo de justificativa de ponto — tipos e tamanho.
@@ -47,13 +49,21 @@ final class RestricoesAnexoJustificativa
         return self::CHAVE_DO_TEXTO[$texto] ?? null;
     }
 
-    public static function constraint(): File
+    /**
+     * Tamanho primeiro (`Assert\File`), depois o tipo conferido pelo conteúdo ({@see TipoDeArquivoConferido}): o PDF
+     * com bytes antes do `%PDF-` o finfo lê como `application/octet-stream`, e a justificativa legítima era recusada.
+     */
+    public static function constraint(): Sequentially
     {
-        return new File(
-            maxSize: self::MAX_LEGIVEL,
-            mimeTypes: self::MIMES_PERMITIDOS,
-            maxSizeMessage: self::MENSAGEM_TAMANHO,
-            mimeTypesMessage: self::MENSAGEM_TIPO,
-        );
+        return new Sequentially([
+            new File(
+                maxSize: self::MAX_LEGIVEL,
+                maxSizeMessage: self::MENSAGEM_TAMANHO,
+            ),
+            new TipoDeArquivoConferido(
+                tipos: self::MIMES_PERMITIDOS,
+                mensagem: self::MENSAGEM_TIPO,
+            ),
+        ]);
     }
 }

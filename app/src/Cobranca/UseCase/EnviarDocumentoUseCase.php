@@ -17,6 +17,7 @@ use App\Entity\Tenant\Tenant;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Http\FonteDeUploadHttp;
 use App\Shared\Service\CompressaoDeArquivoArmazenado;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use App\Shared\Service\ResultadoCompressao;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -92,7 +93,7 @@ final class EnviarDocumentoUseCase
             throw new AccessDeniedException('Caso não pertence ao tenant do usuário.');
         }
 
-        $mimeType = $file->getMimeType() ?? '';
+        $mimeType = ConferenteDeTipoDeArquivo::tipoDoArquivo($file->getPathname(), $file->getMimeType() ?? '', $file->getClientOriginalName());
 
         if (!array_key_exists($mimeType, self::MIME_LIMITS)) {
             throw new TipoArquivoNaoPermitidoException($mimeType);

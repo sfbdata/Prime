@@ -1,0 +1,20 @@
+/* Janela que pede o cadastro da OAB no Push Processual (layout/_globais/janela_oab_monitorada.html.twig), com os
+   valores do pop-up dos 97% do espaço (aviso-espaco.css, desenho Contribua bj-plano.js caixa()): 520px, topo #0a6fa0.
+   Prefixo próprio (jo-): o CSS do espaço só carrega quando há aviso de espaço. */
+.jo-ov { position: fixed; inset: 0; z-index: 2147483300; background: rgba(18, 36, 47, .4); display: flex; align-items: center; justify-content: center; padding: 12px; font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+.jo-ov[hidden] { display: none; }
+.jo-caixa { width: min(520px, 100%); max-height: calc(100vh - 24px); overflow: auto; background: #fff; border-radius: 4px; box-shadow: 0 20px 50px rgba(18, 36, 47, .25); }
+.jo-topo { background: #0a6fa0; color: #fff; padding: 13px 18px; display: flex; align-items: center; gap: 10px; }
+.jo-topo > b { flex: 1; font-size: 15px; }
+.jo-x { width: 30px; height: 30px; border: none; border-radius: 3px; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer; font-size: 16px; }
+.jo-corpo { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; color: #34505f; line-height: 1.55; }
+.jo-linha { display: flex; gap: 12px; align-items: flex-start; }
+.jo-icone { font-size: 30px; line-height: 1; color: #0a6fa0; }
+.jo-destaque { display: block; font-size: 15.5px; color: #12242f; margin-bottom: 4px; }
+.jo-perfil { padding: 10px 12px; background: #eef6fa; border: 1px solid #c5dcea; border-radius: 4px; color: #0b5f86; }
+.jo-botoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.jo-btn { height: 36px; padding: 0 16px; border: none; border-radius: 3px; background: #0a6fa0; color: #fff; font: bold 13.5px Arial, Helvetica, sans-serif; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.jo-btn:hover { background: #0b5f86; color: #fff; }
+.jo-btn--contorno { border: 1px solid #0a6fa0; background: #fff; color: #0a6fa0; }
+.jo-btn--contorno:hover { background: #eef6fa; color: #0a6fa0; }
+@media print { .jo-ov { display: none !important; } }

@@ -242,6 +242,15 @@ moldura:
         fechar: Fechar
         informe: Informe o gênero.
         sessao_expirada: Sessão expirada. Recarregue a página.
+    # Janela que pede o cadastro da OAB no Push Processual (layout/_globais/janela_oab_monitorada, decisão A38)
+    janela_oab:
+        titulo: Cadastre a sua OAB no Push Processual
+        destaque: Receba as suas publicações sem precisar procurar.
+        texto: Com a OAB cadastrada, o BlueJus acompanha o Diário de Justiça Eletrônico (DJEN) e mostra no Push Processual as publicações e intimações novas.
+        perfil: 'A OAB {numero}/{uf} do seu perfil ainda não está no monitoramento do escritório.'
+        agora_nao: Agora não
+        cadastrar: Cadastrar agora
+        fechar: Fechar
     js:
         busca_sem_resultado: Nenhum resultado
         instalar_sem_pedido: 'Para instalar: no Chrome ou Edge, use o ícone de instalar na barra de endereço. No celular, "Adicionar à tela inicial".'

@@ -93,6 +93,22 @@ final class PerguntaAIaDoWhatsappTest extends JusPrimeWebTestCase
         self::assertFalse(static::getContainer()->get(ProvedorFalso::class)->foiChamado());
     }
 
+    #[TestDox('B13: pergunta ou token que não são texto (lista no JSON) respondem 422, nunca 500, e o provedor não é chamado')]
+    public function testCorpoQueNaoETexto(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        $token = $this->token();
+
+        foreach ([['_token' => $token, 'pergunta' => ['O que ela pediu?']], ['_token' => [$token], 'pergunta' => 'Oi'], ['_token' => $token, 'pergunta' => ['a' => 'b']]] as $corpo) {
+            $resposta = $this->perguntar($corpo);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertFalse($resposta['ok']);
+            self::assertSame(PerguntaAIaDoWhatsappController::ENTRADA_INVALIDA, $resposta['motivo']);
+        }
+        self::assertFalse(static::getContainer()->get(ProvedorFalso::class)->foiChamado());
+    }
+
     #[TestDox('Aceite antigo do escritório: 409 com o motivo')]
     public function testAceiteAntigo(): void
     {

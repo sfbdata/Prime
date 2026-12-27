@@ -17,6 +17,7 @@ use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Shared\Http\FonteDeUploadHttp;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -96,7 +97,7 @@ final class EnviarVersaoDeDocumentoJuridicoUseCase
             throw new DocumentoJuridicoRecusadoException('O arquivo está vazio.');
         }
         $extensao = strtolower(pathinfo($arquivo->getClientOriginalName(), \PATHINFO_EXTENSION));
-        $mime = strtolower((string) $arquivo->getMimeType());
+        $mime = strtolower(ConferenteDeTipoDeArquivo::tipoDoArquivo($arquivo->getPathname(), $arquivo->getMimeType() ?? '', $arquivo->getClientOriginalName()));
         if (!in_array($mime, self::TIPOS_POR_EXTENSAO[$extensao] ?? [], true)) {
             throw new DocumentoJuridicoRecusadoException('Envie um arquivo .docx, .pdf, .md, .txt ou .odt; o conteúdo precisa ser do tipo da extensão.');
         }

@@ -84,6 +84,29 @@ final class FonteDeUploadHttpTest extends TestCase
         self::assertStringEndsWith('.bin', $armazenado->chave->nome);
     }
 
+    #[TestDox('Falha de 26/12: o .docx que o finfo lê como genérico é gravado com .docx quando o pacote prova, não .bin')]
+    public function testTipoGenericoQueOConteudoProvaFicaComAExtensaoDoNome(): void
+    {
+        $caminho = (string) tempnam(sys_get_temp_dir(), 'docx_');
+        $zip = new \ZipArchive();
+        $zip->open($caminho, \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<Relationships/>');
+        $zip->addFromString('docProps/core.xml', str_repeat('x', 5000));
+        $zip->addFromString('docProps/app.xml', str_repeat('x', 5000));
+        $zip->addFromString('word/document.xml', '<x/>');
+        $zip->close();
+        $bytes = (string) file_get_contents($caminho);
+        @unlink($caminho);
+
+        $docx = $this->upload($this->arquivoCom($bytes), 'Contrato.DOCX');
+        self::assertSame('application/octet-stream', $docx->getMimeType(), 'a premissa: o finfo não chega ao tipo deste .docx');
+
+        self::assertSame('docx', FonteDeUploadHttp::de($docx)->extensao);
+        // A extensão do nome só vale com a prova: binário com .docx segue .bin.
+        self::assertSame('bin', FonteDeUploadHttp::de($this->upload($this->arquivoCom("\x00\x01\x02\x03\xff\xfe"), 'falso.docx'))->extensao);
+    }
+
     /**
      * INV-10: o arquivo publicado tem de ser legível por quem serve (nginx/worker), e não herdar o
      * `0600` do `tempnam()`. Contra o disco de verdade, não contra o dublê.

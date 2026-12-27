@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Sync\Support;
 
 use App\Sync\Exception\DownloadDoDriveFalhouException;
+use App\Sync\Exception\TokenDoDriveRecusadoException;
 use App\Sync\Service\GoogleDriveClientInterface;
 
 /** Double em memória: nenhum acesso à rede. */
@@ -30,6 +31,7 @@ final class FakeGoogleDriveClient implements GoogleDriveClientInterface
 
     public function criarPasta(string $nome, string $parentId): string
     {
+        $this->exigirToken();
         $id = 'folder-' . (++$this->seq);
         $this->pastas[$id] = ['nome' => $nome, 'parent' => $parentId];
 
@@ -38,6 +40,7 @@ final class FakeGoogleDriveClient implements GoogleDriveClientInterface
 
     public function listarSubpastas(string $parentId): array
     {
+        $this->exigirToken();
         $out = [];
         foreach ($this->pastas as $id => $p) {
             if ($p['parent'] === $parentId) {
@@ -50,6 +53,7 @@ final class FakeGoogleDriveClient implements GoogleDriveClientInterface
 
     public function listarArquivos(string $folderId): array
     {
+        $this->exigirToken();
         $out = [];
         foreach ($this->arquivos as $id => $a) {
             if ($a['folder'] === $folderId) {
@@ -70,6 +74,7 @@ final class FakeGoogleDriveClient implements GoogleDriveClientInterface
 
     public function enviarArquivo(string $folderId, string $nome, string $caminhoLocal, string $mimeType): string
     {
+        $this->exigirToken();
         $id = 'file-' . (++$this->seq);
         $conteudo = is_file($caminhoLocal) ? (string) file_get_contents($caminhoLocal) : '';
         $this->conteudosEnviados[$id] = $conteudo;
@@ -83,6 +88,7 @@ final class FakeGoogleDriveClient implements GoogleDriveClientInterface
 
     public function baixarArquivo(string $fileId, string $destinoLocal): void
     {
+        $this->exigirToken();
         $this->destinosDeDownload[] = $destinoLocal;
         file_put_contents($destinoLocal, 'conteudo-fake-' . $fileId);
         $this->simularFalhaDeDownload($fileId, $destinoLocal);
@@ -149,5 +155,25 @@ final class FakeGoogleDriveClient implements GoogleDriveClientInterface
         file_put_contents($destinoLocal, '{"error":{"code":403,"message":"The download quota for this file has been exceeded."}}');
 
         throw DownloadDoDriveFalhouException::respostaInvalida($fileId, 403, 'downloadQuotaExceeded: The download quota for this file has been exceeded.');
+    }
+
+    private ?TokenDoDriveRecusadoException $recusa = null;
+
+    /** Daqui em diante toda chamada falha como o client real falha quando o Google recusa a renovação. */
+    public function recusarToken(): void
+    {
+        $this->recusa = TokenDoDriveRecusadoException::naRenovacao('invalid_grant', 'invalid_grant: Token has been expired or revoked.');
+    }
+
+    public function tokenRecusado(): ?TokenDoDriveRecusadoException
+    {
+        return $this->recusa;
+    }
+
+    private function exigirToken(): void
+    {
+        if ($this->recusa !== null) {
+            throw $this->recusa;
+        }
     }
 }

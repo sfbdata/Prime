@@ -105,6 +105,55 @@ final class PastaFinanceiroUploadArmazenamentoTest extends JusPrimeWebTestCase
         }
     }
 
+    /**
+     * Falha de 26/12: o .docx com `docProps/` antes de `word/` o finfo lê como `application/octet-stream`, e o
+     * contrato era recusado. Agora o pacote é conferido por dentro e o documento fica com o tipo e a extensão do Word.
+     */
+    #[TestDox('Contrato .docx que o finfo lê como application/octet-stream entra como Word')]
+    public function testContratoDocxComTipoGenericoEntra(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->instalarCsrfStorage();
+        $duble  = ArmazenamentoEmMemoriaNoContainer::instalarEm(static::getContainer());
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $pasta  = $this->criarPasta($tenant);
+        $id     = (int) $pasta->getId();
+        static::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->logarComTenant($client, $gestor, $tenant);
+
+        $docx = $this->uploadDe(self::docxComDocPropsAntes(), 'contrato.docx');
+        self::assertSame('application/octet-stream', $docx->getMimeType(), 'a premissa: o finfo não chega ao tipo deste .docx');
+
+        $client->request('POST', "/pasta/{$id}/financeiro/upload", ['_token' => 'TOKEN_pasta_financeiro_upload_' . $id], ['arquivo' => $docx]);
+
+        self::assertResponseStatusCodeSame(201);
+        $doc = $this->documentosDaPasta($id)[0] ?? self::fail('documento não registrado');
+        self::assertSame('application/vnd.openxmlformats-officedocument.wordprocessingml.document', $doc->getMimeType());
+        self::assertStringEndsWith('.docx', $duble->memoria->ultimaGravada()->nome);
+    }
+
+    #[TestDox('Contrato com extensão .docx e conteúdo que não é Word segue recusado')]
+    public function testContratoBinarioComExtensaoDocxERecusado(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->instalarCsrfStorage();
+        ArmazenamentoEmMemoriaNoContainer::instalarEm(static::getContainer());
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $pasta  = $this->criarPasta($tenant);
+        $id     = (int) $pasta->getId();
+        static::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->logarComTenant($client, $gestor, $tenant);
+
+        $client->request('POST', "/pasta/{$id}/financeiro/upload", ['_token' => 'TOKEN_pasta_financeiro_upload_' . $id], ['arquivo' => $this->uploadDe("\x00\x01\x02\x03\xFF\xFE\x00\x00", 'contrato.docx')]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(0, $this->documentosDaPasta($id));
+    }
+
     #[TestDox('sha256: o documento nasce com o hash do conteúdo que o storage guardou')]
     public function testSha256GravadoNasDuasRotas(): void
     {
@@ -213,6 +262,24 @@ final class PastaFinanceiroUploadArmazenamentoTest extends JusPrimeWebTestCase
     }
 
     // ----------------------------------------------------------------- helpers
+
+    /** Um .docx na ordem que leva o finfo ao genérico: `docProps/` entre o `[Content_Types].xml` e `word/`. */
+    private static function docxComDocPropsAntes(): string
+    {
+        $caminho = (string) tempnam(sys_get_temp_dir(), 'docx_');
+        $zip = new \ZipArchive();
+        $zip->open($caminho, \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0"?><Relationships/>');
+        $zip->addFromString('docProps/core.xml', str_repeat('x', 5000));
+        $zip->addFromString('docProps/app.xml', str_repeat('x', 5000));
+        $zip->addFromString('word/document.xml', '<?xml version="1.0"?><x/>');
+        $zip->close();
+        $bytes = (string) file_get_contents($caminho);
+        @unlink($caminho);
+
+        return $bytes;
+    }
 
     private function uploadDe(string $conteudo, string $nome): UploadedFile
     {

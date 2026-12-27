@@ -32,6 +32,7 @@ use App\Shared\Http\EntregaDeArquivo;
 use App\Shared\Http\FonteDeUploadHttp;
 use App\Shared\Http\NomeSeguroDeArquivo;
 use App\Shared\Service\CompressaoDeArquivoArmazenado;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -294,7 +295,7 @@ class ClienteController extends AbstractController
                 continue;
             }
 
-            $mimeType = $file->getMimeType() ?? '';
+            $mimeType = ConferenteDeTipoDeArquivo::tipoDoArquivo($file->getPathname(), $file->getMimeType() ?? '', $file->getClientOriginalName());
 
             if (!array_key_exists($mimeType, self::MIME_LIMITS)) {
                 $erros[] = sprintf('"%s": tipo não permitido (%s).', $file->getClientOriginalName(), $mimeType);

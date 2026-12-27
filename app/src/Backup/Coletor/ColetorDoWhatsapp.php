@@ -16,13 +16,18 @@ use App\Service\PermissionChecker;
 use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\AtendimentoDoWhatsapp;
+use App\Whatsapp\Entity\CampanhaDoWhatsapp;
 use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
+use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Entity\ModeloDeAlerta;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
+use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,9 +40,9 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  *
  * Só roda para quem tem o módulo `whatsapp`. Entra o que a pessoa vê (§10 B4):
  * - Primário do escritório ({@see PrimarioDoWhatsapp}): todas as conversas e todos os contatos, mais a conexão, a
- *   configuração e os modelos de mensagem (abas que só o primário abre). Hoje o backup só é pedido pelo dono, que é
- *   primário. O modelo entra porque o texto dele é escrito pelo escritório no BlueJus (B8): se o número ou a conta na
- *   Meta mudar, a sincronização não o traz de volta.
+ *   configuração, os modelos de mensagem e os envios em massa (abas que só o primário abre). Hoje o backup só é
+ *   pedido pelo dono, que é primário. O modelo entra porque o texto dele é escrito pelo escritório no BlueJus (B8): se
+ *   o número ou a conta na Meta mudar, a sincronização não o traz de volta.
  * - Os demais (para o dia em que o backup abrir a outros): as conversas sem responsável, as dele e as ligadas a pastas
  *   que ele pode ver (fora da lixeira, fora das ocultas e dentro do escopo, como o {@see ColetorDePastas}); só os
  *   contatos dessas conversas, sem o cliente ligado (o {@see ColetorDeClientes} confere cliente a cliente).
@@ -72,12 +77,19 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         'whatsapp_atendimento',
         'whatsapp_mensagem',
         'whatsapp_anexo',
+        // PR 2.3: as respostas rápidas vão com a configuração (só para o primário); as etiquetas, pelo nome, em cada conversa.
+        'whatsapp_resposta_rapida',
+        'whatsapp_etiqueta',
+        'whatsapp_conversa_etiqueta',
         'whatsapp_modelo',
+        'whatsapp_modelo_de_alerta',
+        'whatsapp_campanha',
     ];
 
     /** As tabelas do WhatsApp que o backup não leva, com o motivo. */
     public const TABELAS_FORA_DO_BACKUP = [
         'whatsapp_trilha' => 'trilha de auditoria do escritório: o backup não leva registro de auditoria (spec backup-e-exportacao-de-dados, §2)',
+        'whatsapp_campanha_destino' => 'a fila de cada envio em massa, contato a contato: as mensagens que saíram já vão em cada conversa, e a campanha leva quantos ficaram em cada situação',
         'whatsapp_evento_recebido' => 'só os ids dos avisos da Meta, para não gravar duas vezes; apagados depois de 30 dias',
         'whatsapp_registro_exportado' => 'registro de quem exportou o quê (código, impressões e o PDF), que serve à validação pública e à auditoria; o conteúdo dele são as conversas, que o backup já leva',
         'whatsapp_link_de_download' => 'links do pacote com prazo de 7 dias e só a impressão do token: vencidos ou inúteis fora do sistema',
@@ -108,7 +120,10 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         if ($primario) {
             $dados['conexao'] = $this->conexao($tenantId);
             $dados['configuracao'] = $this->configuracao($tenantId);
+            $dados['respostas_rapidas'] = $this->respostasRapidas($tenantId);
             $dados['modelos'] = $this->modelos($tenantId);
+            $dados['modelos_de_alerta'] = $this->modelosDeAlerta($tenantId);
+            $dados['campanhas'] = $this->campanhas($tenantId);
         }
         // Lidas antes das páginas: cada página solta o EntityManager.
         $conversas = $this->conversas($tenantId, $filtro, $zip);
@@ -230,6 +245,114 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
     }
 
     /**
+     * Os textos de alerta do escritório (PR 5.2), como o primário os escreveu. A ligação com o modelo da Meta fica fora:
+     * é id técnico, e o modelo aprovado se recria pelo corpo.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function modelosDeAlerta(int $tenantId): array
+    {
+        /** @var list<ModeloDeAlerta> $alertas */
+        $alertas = $this->em->createQueryBuilder()
+            ->select('a')->from(ModeloDeAlerta::class, 'a')
+            ->andWhere('IDENTITY(a.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('a.nome')->addOrderBy('a.id')
+            ->getQuery()->getResult();
+
+        return array_map(static fn (ModeloDeAlerta $a): array => [
+            'nome' => $a->getNome(),
+            'texto' => $a->getTexto(),
+            'criado_por' => $a->getCriadoPor()?->getFullName(),
+            'criado_em' => ValoresDoBackup::data($a->getCriadoEm()),
+        ], $alertas);
+    }
+
+    /**
+     * Os envios em massa (aba Envios, só o primário), com quantos contatos ficaram em cada situação; a fila contato a
+     * contato fica fora (as mensagens que saíram vão em cada conversa).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function campanhas(int $tenantId): array
+    {
+        /** @var list<CampanhaDoWhatsapp> $campanhas */
+        $campanhas = $this->em->createQueryBuilder()
+            ->select('c')->from(CampanhaDoWhatsapp::class, 'c')
+            ->andWhere('IDENTITY(c.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('c.id')->getQuery()->getResult();
+        if ([] === $campanhas) {
+            return [];
+        }
+
+        $contagem = $this->contagemDosDestinos($campanhas);
+
+        return array_map(static fn (CampanhaDoWhatsapp $c): array => [
+            'tipo' => $c->getTipo()->value,
+            'modelo' => null === $c->getModelo() ? null : $c->getModelo()->getNome() . ' (' . $c->getModelo()->getIdioma() . ')',
+            'variaveis' => $c->getVariaveis(),
+            'publico' => $c->getPublico(),
+            'situacao' => $c->getSituacao()->value,
+            'total' => $c->getTotal(),
+            'contatos_por_situacao' => $contagem[(int) $c->getId()] ?? [],
+            'agendada_para' => ValoresDoBackup::data($c->getAgendadaPara()),
+            'criada_por' => $c->getCriadaPor()?->getFullName(),
+            'criada_em' => ValoresDoBackup::data($c->getCriadaEm()),
+            'iniciada_em' => ValoresDoBackup::data($c->getIniciadaEm()),
+            'concluida_em' => ValoresDoBackup::data($c->getConcluidaEm()),
+        ], $campanhas);
+    }
+
+    /**
+     * Quantos contatos de cada campanha estão em cada situação da fila.
+     *
+     * @param list<CampanhaDoWhatsapp> $campanhas
+     *
+     * @return array<int, array<string, int>> por id da campanha
+     */
+    private function contagemDosDestinos(array $campanhas): array
+    {
+        /** @var list<array{campanha: int|string, situacao: mixed, n: int|string}> $linhas */
+        $linhas = $this->em->createQueryBuilder()
+            ->select('IDENTITY(d.campanha) AS campanha', 'd.situacao AS situacao', 'COUNT(d.id) AS n')
+            ->from(DestinoDaCampanha::class, 'd')
+            ->andWhere('d.campanha IN (:campanhas)')->setParameter('campanhas', $campanhas)
+            ->groupBy('d.campanha', 'd.situacao')
+            ->getQuery()->getArrayResult();
+        $contagem = [];
+        foreach ($linhas as $linha) {
+            $situacao = $linha['situacao'] instanceof \BackedEnum ? (string) $linha['situacao']->value : (string) $linha['situacao'];
+            $contagem[(int) $linha['campanha']][$situacao] = (int) $linha['n'];
+        }
+        foreach ($contagem as &$porSituacao) {
+            ksort($porSituacao);
+        }
+        unset($porSituacao);
+
+        return $contagem;
+    }
+
+    /**
+     * As respostas rápidas do escritório (PR 2.3), que só o primário edita: atalho, título e texto.
+     *
+     * @return list<array<string, string|null>>
+     */
+    private function respostasRapidas(int $tenantId): array
+    {
+        /** @var list<RespostaRapidaDoWhatsapp> $respostas */
+        $respostas = $this->em->createQueryBuilder()
+            ->select('r')->from(RespostaRapidaDoWhatsapp::class, 'r')
+            ->andWhere('IDENTITY(r.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('r.atalho')->getQuery()->getResult();
+
+        return array_map(static fn (RespostaRapidaDoWhatsapp $r): array => [
+            'atalho' => $r->getAtalho(),
+            'titulo' => $r->getTitulo(),
+            'texto' => $r->getTexto(),
+            'atualizada_em' => ValoresDoBackup::data($r->getAtualizadaEm()),
+        ], $respostas);
+    }
+
+    /**
      * @param array{usuario: int, pastas: list<int>}|null $filtro nulo = todas (primário)
      *
      * @return list<array{id: int, contato_id: int, contato: string}&array<string, mixed>>
@@ -262,6 +385,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
                     'arquivada' => $c->isArquivada(),
                     'pasta' => $this->pastaVisivel($c, $filtro) ? $c->getPasta()?->getNup() : null,
                     'responsavel' => $c->getResponsavel()?->getFullName(),
+                    'etiquetas' => array_map(static fn (EtiquetaDoWhatsapp $e): string => $e->getNome(), $c->getEtiquetas()),
                     'ultima_mensagem_em' => ValoresDoBackup::data($c->getUltimaMensagemEm()),
                     'atendimentos' => $this->atendimentos($tenantId, $c),
                 ];

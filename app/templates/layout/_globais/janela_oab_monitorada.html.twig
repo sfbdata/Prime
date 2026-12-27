@@ -1,0 +1,34 @@
+{#
+    Janela que pede o cadastro da OAB no Push Processual (decisão A38, pedido do Farlei de 26/12/2026), no molde do
+    pop-up dos 97% do espaço (desenho Contribua, bj-plano.js caixa()): overlay, caixa de 520px, topo #0a6fa0, botões
+    "Agora não" (contorno) e o principal. Sem modal do Bootstrap. Aparece depois da entrada para quem vê o Push no
+    menu e não tem OAB monitorada (pedir_oab_monitorada(): o escritório não monitora nenhuma, ou a OAB do perfil não
+    está entre as monitoradas). Não bloqueia o uso: "Agora não", o X, o Esc e o clique fora fecham, e ela volta no dia
+    seguinte (localStorage por pessoa e escritório, public/js/janela-oab-monitorada.js).
+#}
+{% set pedido_oab = pedir_oab_monitorada() %}
+{% if pedido_oab %}
+    <link rel="stylesheet" href="{{ asset('css/janela-oab-monitorada.css') }}">
+    <div class="jo-ov" data-janela-oab data-eu="{{ pedido_oab.eu }}" data-print="hide" data-sem-x="1" role="dialog" aria-modal="true" aria-labelledby="joTitulo" hidden>
+        <div class="jo-caixa">
+            <div class="jo-topo"><b id="joTitulo">{{ 'moldura.janela_oab.titulo'|trans }}</b><button type="button" class="jo-x" data-jo-fechar aria-label="{{ 'moldura.janela_oab.fechar'|trans }}" title="{{ 'moldura.janela_oab.fechar'|trans }}">×</button></div>
+            <div class="jo-corpo">
+                <div class="jo-linha">
+                    <span class="jo-icone" aria-hidden="true"><i class="bi bi-bell"></i></span>
+                    <div>
+                        <b class="jo-destaque">{{ 'moldura.janela_oab.destaque'|trans }}</b>
+                        {{ 'moldura.janela_oab.texto'|trans }}
+                    </div>
+                </div>
+                {% if pedido_oab.numero %}
+                    <div class="jo-perfil">{{ 'moldura.janela_oab.perfil'|trans({numero: pedido_oab.numero, uf: pedido_oab.uf}) }}</div>
+                {% endif %}
+                <div class="jo-botoes">
+                    <button type="button" class="jo-btn jo-btn--contorno" data-jo-fechar>{{ 'moldura.janela_oab.agora_nao'|trans }}</button>
+                    <a class="jo-btn" href="{{ path('push_processual_oabs') }}" data-jo-cadastrar>{{ 'moldura.janela_oab.cadastrar'|trans }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{{ asset('js/janela-oab-monitorada.js') }}" defer></script>
+{% endif %}
