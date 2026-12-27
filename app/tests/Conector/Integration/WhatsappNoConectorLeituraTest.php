@@ -361,8 +361,10 @@ final class WhatsappNoConectorLeituraTest extends KernelTestCase
     #[TestDox('buscar_mensagens: por período, sem filtro nenhum e com data inválida')]
     public function testBuscarPorPeriodo(): void
     {
+        // As mensagens do cenário são de uma hora atrás: depois da meia-noite elas ainda são de ontem.
+        $de = (new \DateTimeImmutable('-1 hour'))->format('Y-m-d');
         $hoje = (new \DateTimeImmutable())->format('Y-m-d');
-        self::assertSame(4, $this->executar(BuscarMensagensFerramenta::class, ['de' => $hoje, 'ate' => $hoje])->dados['mensagens']['total'], 'a apagada fica de fora');
+        self::assertSame(4, $this->executar(BuscarMensagensFerramenta::class, ['de' => $de, 'ate' => $hoje])->dados['mensagens']['total'], 'a apagada fica de fora');
         self::assertSame(0, $this->executar(BuscarMensagensFerramenta::class, ['ate' => '2020-01-01'])->dados['mensagens']['total']);
 
         $this->assertRecusa(BuscarMensagensFerramenta::class, [], ErroDaFerramenta::MOTIVO_RECUSADA, BuscarMensagensFerramenta::SEM_FILTRO);
