@@ -100,6 +100,15 @@ class ContatoDoWhatsapp implements TenantAware
         }
     }
 
+    /** O nome que o escritório deu na "Nova conversa": só entra se o contato ainda não tem um (nunca troca o que existe). */
+    public function nomearSeSemNome(string $nome): void
+    {
+        $nome = trim($nome);
+        if (null === $this->nome && '' !== $nome) {
+            $this->nome = mb_substr($nome, 0, 120);
+        }
+    }
+
     /** O nome que o escritório deu ao contato (a planilha importada, a tela). Vazio volta a usar o do WhatsApp. */
     public function definirNome(?string $nome): void
     {
