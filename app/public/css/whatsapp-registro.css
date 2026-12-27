@@ -3,6 +3,7 @@
    pacote (mdTem, L690-699), auditoria (L663-682); .waC :43, .waH :202, .waNota :205, .waB1/.waB2 :184-188,
    .waRot :120, .waF :54, .waKpi(s) :37-44, .waAudT/H/L :122-124. Tudo sob `.wa-tela .wr` (a janela), sem vazar.
 */
+/* O selo do topo (.waAud, desenho 22 :114-115) mora em whatsapp-central.css, junto do Código do dia. */
 .wa-tela .wr[hidden] { display: none; }
 .wa-tela .wr { position: fixed; inset: 0; background: rgba(8,24,34,.55); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 18px; font-family: Arial, Helvetica, sans-serif; color: #12242f; }
 .wa-tela .wr.wrAud { z-index: 201; }

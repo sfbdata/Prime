@@ -131,6 +131,10 @@ whatsapp:
             demais: The package holds at most 50 files.
             indisponivel: Some chosen file is not available in this conversation.
     auditoria:
+        botao:
+            primario: Audit
+            colaborador: Monitored use
+            dica: See what is recorded about the use of the inbox
         equipe_inteira: Whole team
         aviso:
             primario:

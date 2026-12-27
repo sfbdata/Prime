@@ -99,6 +99,23 @@ final class TelaDoRegistroTest extends JusPrimeWebTestCase
         self::assertSame('Fechar', trim($aud->filter('.wrRodapeAud > button.waB2[data-wr-fechar]')->text()));
     }
 
+    #[TestDox('Selo do topo (desenho 22, L273): "Auditoria" para o primário e "Uso monitorado" para o colaborador, filho direto do topo, com a dica do desenho')]
+    public function testSeloDaAuditoriaNoTopo(): void
+    {
+        foreach ([true => 'Auditoria', false => 'Uso monitorado'] as $primario => $rotulo) {
+            $this->entrar($this->usuario((bool) $primario));
+
+            $tela = $this->client->request('GET', '/whatsapp');
+
+            $selo = $tela->filter('.wa-tela > .waTopo > button.waAud[data-wr-aud-abrir]');
+            self::assertCount(1, $selo);
+            self::assertSame($rotulo, trim($selo->text()));
+            self::assertCount(1, $selo->filter('button > i.bi.bi-shield-lock'));
+            self::assertSame('Ver o que fica registrado do uso da central', $selo->attr('data-tip'));
+            self::assertSame('Ver o que fica registrado do uso da central', $selo->attr('title'));
+        }
+    }
+
     #[TestDox('As janelas não usam componente do sistema: nada de modal, card, btn, Select2 nem form-control')]
     public function testSemComponenteDoSistema(): void
     {
@@ -139,6 +156,10 @@ final class TelaDoRegistroTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('innerHTML', $js);
         self::assertStringContainsString('window.BJWhatsappRegistro = { exportar: exportar, pacote: pacote, auditoria: auditoria }', $js);
         self::assertStringContainsString("'X-CSRF-Token': D.csrf", $js);
+        self::assertStringContainsString("document.querySelectorAll('[data-wr-aud-abrir]')", $js);
+        // O selo do topo divide a regra com o Código do dia: uma só, em whatsapp-central.css.
+        self::assertStringNotContainsString('.wa-tela .waAud {', $css);
+        self::assertStringContainsString('.wa-tela .waAud { display:flex; align-items:center; gap:5px; font-size:11.5px; color:#0b3550; background:#eef3f6;', (string) file_get_contents($base . '/public/css/whatsapp-central.css'));
         self::assertStringContainsString('rgba(8,24,34,.55)', $css);
         self::assertStringContainsString('width: min(760px, 100%)', $css);
         self::assertStringContainsString('#e9f3fb', $css);
