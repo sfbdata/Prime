@@ -134,9 +134,9 @@ final class PainelDoContatoTest extends JusPrimeWebTestCase
         self::assertSame('Nomear contato', trim($tela->filter('.waChatH > button.waB2[data-painel-nomear]')->text()));
         self::assertSame('Vincular a uma pasta', $tela->filter('.waChatH > .waIc[data-painel-pasta-abrir]')->attr('aria-label'));
         self::assertSame(
-            ['data-painel-nomear', 'data-topo-transferir', 'data-painel-pasta-abrir', 'data-topo-finalizar', 'data-keb-abrir'],
+            ['data-painel-nomear', 'data-wa-seg-abrir', 'data-topo-transferir', 'data-painel-pasta-abrir', 'data-topo-finalizar', 'data-keb-abrir'],
             $tela->filter('.waChatH > button:not(.waChatBtn)')->each(static function ($n): string {
-                foreach (['data-painel-nomear', 'data-topo-transferir', 'data-painel-pasta-abrir', 'data-topo-finalizar', 'data-keb-abrir'] as $atributo) {
+                foreach (['data-painel-nomear', 'data-wa-seg-abrir', 'data-topo-transferir', 'data-painel-pasta-abrir', 'data-topo-finalizar', 'data-keb-abrir'] as $atributo) {
                     if (null !== $n->attr($atributo)) {
                         return $atributo;
                     }
@@ -144,7 +144,7 @@ final class PainelDoContatoTest extends JusPrimeWebTestCase
 
                 return '?';
             }),
-            'a ordem do cabeçalho do desenho (L357-364), sem o escudo do 5.1',
+            'a ordem do cabeçalho do desenho (L357-364): Nomear, escudo, Transferir, pasta, Finalizar, três pontinhos',
         );
         self::assertSame('Dados do contato', trim($tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt')->first()->text()));
         self::assertCount(1, $tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt[data-keb="dados"] > i.bi-person-vcard'));
