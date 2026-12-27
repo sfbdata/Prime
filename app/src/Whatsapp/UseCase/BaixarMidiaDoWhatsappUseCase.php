@@ -6,7 +6,9 @@ namespace App\Whatsapp\UseCase;
 
 use App\Shared\Armazenamento\AreaTemporariaPrivada;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\ArquivoArmazenado;
 use App\Shared\Armazenamento\FonteDeConteudo;
+use App\Shared\Armazenamento\RemocaoAposTransacao;
 use App\Shared\Armazenamento\Sha256DeArquivo;
 use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
@@ -21,6 +23,7 @@ use App\Whatsapp\Meta\MidiaNaMeta;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Service\CofreDoWhatsapp;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +36,8 @@ use Psr\Log\LoggerInterface;
  * 3. Confere o sha256 que a Meta informou e o tipo pelo CONTEÚDO: hash diferente ou tipo fora da lista
  *    (`TiposDeArquivoRecebido`) recusa o arquivo, marca o anexo como `falha` e registra na trilha.
  * 4. Grava pela fábrica do domínio (`ChavesDeWhatsapp`) e confirma pela `TransacaoComArquivoNovo`: se o COMMIT
- *    comprovadamente não aconteceu, o arquivo novo sai.
+ *    comprovadamente não aconteceu, o arquivo novo sai. Se o anexo foi apagado durante o download (PR 2.4a), o arquivo
+ *    novo também sai e o anexo continua apagado.
  *
  * Meta fora do ar, limite de chamadas ou erro do servidor dela: a exceção sobe e a fila tenta de novo. Mídia que a
  * Meta não tem mais, ou conexão desligada: o anexo fica `falha`.
@@ -49,6 +53,7 @@ final readonly class BaixarMidiaDoWhatsappUseCase
         private TransacaoComArquivoNovo $transacao,
         private TrilhaDoWhatsapp $trilha,
         private LoggerInterface $logger,
+        private RemocaoAposTransacao $remocao,
     ) {
     }
 
@@ -100,8 +105,30 @@ final readonly class BaixarMidiaDoWhatsappUseCase
             ChavesDeWhatsapp::novoAnexo($anexo, $extensao),
             FonteDeConteudo::deArquivoLocal($destino, consumirOrigem: true),
         );
-        $anexo->disponibilizar($armazenado->chave->nome, $armazenado->tamanhoBytes, $mime, $sha256);
-        $this->transacao->confirmar(static fn (): array => [$armazenado->chave], 'whatsapp: anexo recebido');
+        $this->guardar($anexo, $armazenado, $mime, $sha256);
+    }
+
+    private function guardar(AnexoDoWhatsapp $anexo, ArquivoArmazenado $armazenado, string $mime, string $sha256): void
+    {
+        $guardado = $this->transacao->executar(
+            function () use ($anexo, $armazenado, $mime, $sha256): bool {
+                // Trava a linha e relê: o anexo apagado enquanto baixava (PR 2.4a: "Apagar aqui", apagar o arquivo,
+                // B6) não volta a existir.
+                $this->em->refresh($anexo, LockMode::PESSIMISTIC_WRITE);
+                if (SituacaoDoAnexo::Baixando !== $anexo->getSituacao()) {
+                    return false;
+                }
+                $anexo->disponibilizar($armazenado->chave->nome, $armazenado->tamanhoBytes, $mime, $sha256);
+
+                return true;
+            },
+            static fn (): array => [$armazenado->chave],
+            'whatsapp: anexo recebido',
+        );
+        if (!$guardado) {
+            // O banco já confirmou sem nenhuma linha apontando para o arquivo novo: ele sai agora.
+            $this->remocao->remover([$armazenado->chave], 'whatsapp: anexo apagado durante o download');
+        }
     }
 
     /**

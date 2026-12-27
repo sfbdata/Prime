@@ -123,6 +123,10 @@ final class EntregaDeArquivoArquiteturaTest extends TestCase
         // entra EMPRESTADO (`paraLeitura`, cópia zero) até o `close()`. Nada é apagado nem reescrito; o .zip nasce
         // numa área temporária própria (molde: `MontarZipDeDocumentosUseCase`).
         'src/Whatsapp/Service/ZipDoPacote.php',
+        // O arquivo que a central envia (PR 2.4a do WhatsApp): o upload para a Meta é multipart por caminho local
+        // (`DataPart::fromPath`); o arquivo é EMPRESTADO (`paraLeitura`, cópia zero, sem posse), nada é apagado nem
+        // reescrito.
+        'src/Whatsapp/UseCase/EnviarMensagemDoWhatsappUseCase.php',
     ];
 
     #[TestDox('fora do núcleo, só quem está na lista pede caminho materializado (D11)')]

@@ -24,4 +24,29 @@ enum TipoDeMensagem: string
     {
         return \in_array($this, [self::Imagem, self::Documento, self::Audio, self::Video, self::Figurinha], true);
     }
+
+    /** Os tipos com arquivo que o escritório pode enviar ou encaminhar: os mesmos que a Meta entrega. */
+    public function enviavelComArquivo(): bool
+    {
+        return $this->temMidia();
+    }
+
+    /** O nome do tipo no envio da Cloud API (`type` e a chave do objeto da mídia). */
+    public function tipoNaMeta(): string
+    {
+        return match ($this) {
+            self::Imagem => 'image',
+            self::Documento => 'document',
+            self::Audio => 'audio',
+            self::Video => 'video',
+            self::Figurinha => 'sticker',
+            default => throw new \LogicException('Tipo sem arquivo: ' . $this->value),
+        };
+    }
+
+    /** A Meta aceita legenda (`caption`) só em imagem, documento e vídeo. */
+    public function aceitaLegenda(): bool
+    {
+        return \in_array($this, [self::Imagem, self::Documento, self::Video], true);
+    }
 }
