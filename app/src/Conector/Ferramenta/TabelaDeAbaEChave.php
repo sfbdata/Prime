@@ -276,6 +276,7 @@ final class TabelaDeAbaEChave
         'rascunhar_resposta' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
         'registrar_nota_interna' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
         'enviar_mensagem' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
+        'exportar_registro' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
 
         // Confirmação (6.7): vale a linha da ação confirmada, conferida de novo ao executar.
         'confirmar_acao' => [

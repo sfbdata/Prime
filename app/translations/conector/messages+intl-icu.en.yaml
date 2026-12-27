@@ -106,6 +106,7 @@ conector:
             rascunhar_resposta: 'Write a draft reply on WhatsApp, without sending it'
             registrar_nota_interna: 'Note in the WhatsApp conversation what was found, visible only to the team'
             enviar_mensagem: 'Send a message to the client on WhatsApp, only after your confirmation'
+            exportar_registro: 'Generate the WhatsApp service record with seal and validation code, to attach to the case folder'
             confirmar_acao: Confirm the proposed action
         desconectar:
             titulo: Disconnect

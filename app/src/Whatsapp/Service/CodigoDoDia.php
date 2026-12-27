@@ -111,6 +111,28 @@ final readonly class CodigoDoDia
     }
 
     /**
+     * O selo do balão do cliente (F64, `CODR` do desenho): o resultado do código que a mensagem traz, conferido no dia
+     * da mensagem, ou nulo quando ela não traz código pelo critério de {@see self::estaNoTexto()}. Com mais de um
+     * trecho, vale o que confere; depois, o vencido; sobrando só o formato exato, é o código falso.
+     */
+    public function resultadoNoTexto(Tenant $tenant, string $texto, \DateTimeImmutable $momento): ?ResultadoDoCodigo
+    {
+        $vencido = false;
+        foreach (self::trechosNoTexto($texto) as $codigo) {
+            $resultado = $this->conferir($tenant, $codigo, $momento);
+            if (ResultadoDoCodigo::Confere === $resultado) {
+                return $resultado;
+            }
+            $vencido = $vencido || ResultadoDoCodigo::Vencido === $resultado;
+        }
+        if ($vencido) {
+            return ResultadoDoCodigo::Vencido;
+        }
+
+        return 1 === preg_match(self::EXATO_NO_TEXTO, $texto) ? ResultadoDoCodigo::NaoConfere : null;
+    }
+
+    /**
      * Os trechos com cara de código num texto (achaCod do desenho), já sem espaço: "kp-482" vira "KP482".
      *
      * @return list<string>

@@ -282,6 +282,9 @@ pasta_scripts:
             ren_nome_pasta: Nome da pasta
             falha_renomear: Falha ao renomear.
             falha_criar_pasta: Falha ao criar a pasta.
+            falha_criar_pasta_do_envio: 'Não foi possível criar a pasta "{nome}": {erro}. Os arquivos dela foram para a pasta de cima.'
+            falha_ler_arquivos: '{n, plural, one {Um arquivo não pôde ser lido e ficou de fora.} other {# arquivos não puderam ser lidos e ficaram de fora.}}'
+            falha_ler_pastas: 'Não foi possível ler as pastas soltas. Tente de novo.'
             sem_extensao: '(sem extensão)'
             falha_salvar: Falha ao salvar.
             documento_atualizado: 'Documento atualizado: {nome}'

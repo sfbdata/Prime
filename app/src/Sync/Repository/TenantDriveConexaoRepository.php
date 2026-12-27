@@ -54,6 +54,6 @@ class TenantDriveConexaoRepository extends ServiceEntityRepository
      */
     public function findTodasAtivas(): array
     {
-        return $this->findBy(['ativo' => true]);
+        return $this->findBy(['ativo' => true], ['id' => 'ASC']);
     }
 }

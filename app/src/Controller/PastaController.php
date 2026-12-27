@@ -49,6 +49,7 @@ use App\Processo\Repository\NotaTecnicaRepository;
 use App\Entity\Permission\AccessRequest;
 use App\Repository\UserRepository;
 use App\Expediente\Repository\MarcadorRepository;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use App\Shared\Http\EntregaDeArquivo;
 use App\Shared\Armazenamento\Sha256DeArquivo;
 use App\Tenant\Service\ColaboradoresAtribuiveis;
@@ -2123,7 +2124,7 @@ class PastaController extends AbstractController
         if (!$file->isValid()) {
             return $this->json(['erro' => 'Arquivo inválido ou excede o limite de upload do servidor (máx. 15 MB).'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
-        $limite = self::limiteDoContrato($file->getMimeType() ?? '', $file->getClientOriginalName());
+        $limite = self::limiteDoContrato(self::tipoDoContrato($file)[0], $file->getClientOriginalName());
         if ($limite === null) {
             return $this->json(['erro' => 'Tipo de arquivo não permitido. Use PDF, DOCX, imagem JPEG/PNG ou assinatura .p7s/.p7m.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -2151,6 +2152,22 @@ class PastaController extends AbstractController
         }
 
         return in_array($mimeType, ['application/pkcs7-signature', 'application/pkcs7-mime', 'application/x-pkcs7-signature', 'application/x-pkcs7-mime', 'application/octet-stream'], true) ? 10 * 1024 * 1024 : null;
+    }
+
+    /**
+     * O tipo do arquivo de CONTRATOS pelo conteúdo: o finfo, ou o tipo da extensão quando ele devolveu um genérico e
+     * o conteúdo prova ({@see ConferenteDeTipoDeArquivo}: .docx com `docProps/` antes de `word/` sai
+     * `application/octet-stream`). Com a extensão conferida, o arquivo é gravado com ela.
+     *
+     * @return array{string, ?string} o MIME que vale e a extensão conferida (null: a adivinhada do conteúdo)
+     */
+    private static function tipoDoContrato(UploadedFile $file): array
+    {
+        $mimeDoFinfo = $file->getMimeType() ?? '';
+        $extensao = ConferenteDeTipoDeArquivo::extensao($file->getClientOriginalName());
+        $provado = ConferenteDeTipoDeArquivo::tipoProvado($file->getPathname(), $mimeDoFinfo, $extensao);
+
+        return $provado !== null ? [$provado, $extensao] : [$mimeDoFinfo, null];
     }
 
     #[Route('/documento/{id}/visualizar', name: 'pasta_documento_view', methods: ['GET'])]
@@ -2358,7 +2375,7 @@ class PastaController extends AbstractController
         if ($recusa !== null) {
             return $recusa;
         }
-        $mimeType = $file->getMimeType() ?? '';
+        [$mimeType, $extensaoConferida] = self::tipoDoContrato($file);
 
         $reduzirTamanho = $request->request->getBoolean('reduzir_tamanho');
 
@@ -2372,7 +2389,7 @@ class PastaController extends AbstractController
         $sha256 = Sha256DeArquivo::deArquivoLocal($file->getPathname());
         $assinado = $detectorDeAssinatura->arquivoAssinado($file->getPathname(), $file->getClientOriginalName(), $mimeType);
 
-        $armazenado = $upload->gravarEm($this->armazenamento, ChavesDePasta::novoDocumento($doc, $upload->extensao));
+        $armazenado = $upload->gravarEm($this->armazenamento, ChavesDePasta::novoDocumento($doc, $extensaoConferida ?? $upload->extensao));
         $nomeUnico  = $armazenado->chave->nome;
 
         $tamanhoFinal = $armazenado->tamanhoBytes; // D30: quem responde o tamanho é o storage

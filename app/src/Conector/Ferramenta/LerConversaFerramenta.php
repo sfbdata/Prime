@@ -53,7 +53,7 @@ final class LerConversaFerramenta implements FerramentaDoConector
         return 'Abre o histórico de uma conversa do WhatsApp (conversa_id, veja ler_conversas), com as notas internas da equipe (de: nota) e os anexos. '
             . 'Do anexo saem só o nome, o tipo e o tamanho, nunca o conteúdo. Do contato sai só o primeiro nome, nunca o telefone. '
             . 'A página 1 traz as mensagens mais recentes; peça as mais antigas em "pagina". Conversa que a pessoa não vê responde "não encontrado"; '
-            . 'conversa ligada a pasta em segredo de justiça não sai pelo conector.';
+            . 'conversa ligada a pasta em segredo de justiça não sai pelo conector. ' . ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO;
     }
 
     public function esquemaDeEntrada(): array
@@ -88,6 +88,7 @@ final class LerConversaFerramenta implements FerramentaDoConector
                 'pagina' => $pagina,
                 'total_de_mensagens' => \count($todas),
                 'mensagens' => $daPagina,
+                'aviso' => ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO,
             ],
             $proxima,
             ['mensagens' => \count($daPagina)],

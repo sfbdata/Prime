@@ -23,18 +23,18 @@ final class CatalogoFechadoDoConectorTest extends TestCase
     /** As quatro do Master que já entraram (6.9): ficam no catálogo, depois das 7 de leitura de escritório; a primeira lê, as outras gravam. */
     private const DO_MASTER = ['ler_comercial', 'automacoes_de_email', 'modelos_de_email', 'campanhas_de_email'];
     private const GRAVACAO = ['atualizar_pasta', 'mudar_andamento', 'registrar_na_pasta', 'prazos_e_metas_da_pasta', 'documentos_e_pecas', 'financeiro_da_pasta', 'atualizar_cliente', 'processos_da_pasta', 'gravar_na_agenda'];
-    /** As 7 do WhatsApp (6.10, PR 2.8), depois das 9 de gravação: 5 de leitura (a rascunhar_resposta não grava) e 2 de gravação. */
+    /** As 8 do WhatsApp (6.10, PR 2.8 e 2.8b), depois das 9 de gravação: 5 de leitura (a rascunhar_resposta não grava) e 3 de gravação. */
     private const WHATSAPP_LEITURA = ['ler_conversas', 'ler_conversa', 'buscar_mensagens', 'resumir_atendimento', 'rascunhar_resposta'];
-    private const WHATSAPP_GRAVACAO = ['registrar_nota_interna', 'enviar_mensagem'];
+    private const WHATSAPP_GRAVACAO = ['registrar_nota_interna', 'enviar_mensagem', 'exportar_registro'];
 
-    #[TestDox('são exatamente 28 ferramentas: as 7 de leitura da 6.4, a ler_comercial, a automacoes_de_email, a modelos_de_email e a campanhas_de_email (só do Master, 6.9), as 9 de gravação da 6.6, as 7 do WhatsApp (6.10) e a confirmar_acao')]
+    #[TestDox('são exatamente 29 ferramentas: as 7 de leitura da 6.4, a ler_comercial, a automacoes_de_email, a modelos_de_email e a campanhas_de_email (só do Master, 6.9), as 9 de gravação da 6.6, as 8 do WhatsApp (6.10) e a confirmar_acao')]
     public function testListaFechada(): void
     {
-        self::assertCount(28, CatalogoFechadoDoConector::FERRAMENTAS);
+        self::assertCount(29, CatalogoFechadoDoConector::FERRAMENTAS);
         self::assertSame([...self::LEITURA, ...self::DO_MASTER, ...self::GRAVACAO, ...self::WHATSAPP_LEITURA, ...self::WHATSAPP_GRAVACAO, 'confirmar_acao'], CatalogoFechadoDoConector::nomes());
 
         $porTipo = array_count_values(array_map(static fn (TipoDeFerramenta $t): string => $t->value, CatalogoFechadoDoConector::FERRAMENTAS));
-        self::assertSame(['leitura' => 13, 'gravacao' => 14, 'confirmacao' => 1], $porTipo);
+        self::assertSame(['leitura' => 13, 'gravacao' => 15, 'confirmacao' => 1], $porTipo);
         foreach (self::WHATSAPP_LEITURA as $nome) {
             self::assertSame(TipoDeFerramenta::Leitura, CatalogoFechadoDoConector::tipo($nome), $nome);
         }

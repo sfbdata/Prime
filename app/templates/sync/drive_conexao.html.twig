@@ -35,6 +35,9 @@
                                         <td>
                                             {% if conexao.ativa %}
                                                 <span class="bjp-etiqueta bjp-etiqueta--ok">{{ 'sync.drive.ativa'|trans }}</span>
+                                            {% elseif conexao.precisaReconectar %}
+                                                <span class="bjp-etiqueta bjp-etiqueta--atencao" data-drive-precisa-reconectar>{{ 'sync.drive.precisa_reconectar'|trans }}</span>
+                                                <div class="small text-muted mt-1">{{ 'sync.drive.precisa_reconectar_explicacao'|trans }}</div>
                                             {% else %}
                                                 <span class="bjp-etiqueta bjp-etiqueta--atencao">{{ 'sync.drive.falta_pasta_raiz'|trans }}</span>
                                             {% endif %}

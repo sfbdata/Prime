@@ -3,12 +3,15 @@
     os KPIs, os chips, a conversa, os menus e as janelas a partir do JSON. Marcação e classes do desenho (22 - WhatsApp -
     VS 17.12.26.dc.html, L260-267 splash, L276 abas, L301-429 KPIs e Central, L365-367 menu dos três pontinhos, L615-618
     menu da conversa, L686-697 janela `mdTem`); CSS em css/whatsapp-central.css.
-    Contexto: `central` (URLs com __ID__ e __ACAO__, csrf, eu, ehPrimario, escritorio, vendoComo e as urls do "Ver como
-    colaborador"; DadosDaCentralParaATela).
+    Contexto: `central` (URLs com __ID__ e __ACAO__, urlSeguranca, csrf, eu, ehPrimario, escritorio, vendoComo e as urls
+    do "Ver como colaborador"; DadosDaCentralParaATela).
+    Código do dia: escudo no cabeçalho (F54) e data-url-seguranca (F120).
     PR 2.3: engrenagem, botão direito da conversa, três pontinhos, transferir e finalizar no cabeçalho, etiquetas,
     respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
     Fora deste PR: emoji, painel Dados do contato, pasta (2.4), bloquear e descadastrar (2.5), exportar e auditoria
-    (2.6), verificação de segurança (5.1), itens da engrenagem de envio e contatos (3.1).
+    (2.6), itens da engrenagem de envio e contatos (3.1).
+    PR 3.1: a aba Envios (só o primário), pelo mesmo molde da Conexão (`_aba_envios`, rota whatsapp_envios_aba), e na
+    engrenagem, só do primário, Importar contatos e as três planilhas (F34 a F37, desenho cfgItens L1295-1304).
 #}
 <div data-whatsapp-central
      data-url-conversas="{{ central.urlConversas }}"
@@ -16,6 +19,7 @@
      data-url-lida="{{ central.urlLida }}"
      data-url-responder="{{ central.urlResponder }}"
      data-url-nota="{{ central.urlNota }}"
+     data-url-seguranca="{{ central.urlSeguranca }}"
      data-url-acao="{{ central.urlAcao }}"
      data-url-transferir="{{ central.urlTransferir }}"
      data-url-etiquetar-conversa="{{ central.urlEtiquetarConversa }}"
@@ -33,16 +37,19 @@
      data-url-ver-como-colaboradores="{{ central.urlVerComoColaboradores }}"
      data-url-ver-como-sair="{{ central.urlVerComoSair }}">
 
-    <div class="waLoad waLoadLento" aria-live="polite">
+    {# Splash (C33): o lento é o padrão; com a caixa carregada na entrada do sistema há menos de 1 h (precarga.js), o
+       central.js troca para o rápido (waLoadRap, some em 0,9 s) e para o texto de data-texto-rapido. #}
+    <div class="waLoad waLoadLento" aria-live="polite" data-texto-rapido="Conversas já carregadas na entrada do sistema">
         <div class="waLoadIc"><i class="bi bi-whatsapp"></i></div>
         <div class="waLoadN"><span>BlueJus</span><span>WhatsApp</span></div>
         <div class="waLoadBar"><i></i></div>
-        <div class="waLoadT"><i class="bi bi-shield-lock"></i>Carregando as conversas do escritório</div>
+        <div class="waLoadT"><i class="bi bi-shield-lock"></i><span data-load-txt>Carregando as conversas do escritório</span></div>
     </div>
 
     <nav class="waAbas waAbasL">
         <button type="button" class="waAba waAbaOn" data-aba="at"><i class="bi bi-chat-dots"></i>Atendimento</button>
         {% if central.ehPrimario %}
+            <button type="button" class="waAba" data-aba="env"><i class="bi bi-megaphone"></i>Envios</button>
             <button type="button" class="waAba" data-aba="con"><i class="bi bi-shield-check"></i>Conexão</button>
         {% endif %}
     </nav>
@@ -80,10 +87,21 @@
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="prev" data-rotulo="Mostrar prévia da mensagem" data-tip="Linha com o começo da última mensagem embaixo do nome" title="Linha com o começo da última mensagem embaixo do nome"><i class="bi bi-text-left"></i><span class="waMenuItT">Mostrar prévia da mensagem</span></button>
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="arq" data-rotulo="Mostrar arquivadas" data-tip="Conversas arquivadas voltam a aparecer na lista" title="Conversas arquivadas voltam a aparecer na lista"><i class="bi bi-archive"></i><span class="waMenuItT">Mostrar arquivadas</span></button>
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="semnome" data-rotulo="Contatos sem nome" data-tip="Mostra só quem está salvo pelo número, para organizar a base" title="Mostra só quem está salvo pelo número, para organizar a base"><i class="bi bi-person-exclamation"></i><span class="waMenuItT">Contatos sem nome</span></button>
+                        {% if central.ehPrimario %}
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="importar" data-rotulo="Importar contatos" data-tip="Planilha CSV com nome, telefone, etiqueta e consentimento" title="Planilha CSV com nome, telefone, etiqueta e consentimento"><i class="bi bi-upload"></i><span class="waMenuItT">Importar contatos</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="exportar" data-rotulo="Exportar contatos da central" data-url="{{ path('whatsapp_envios_exportar', {tipo: 'contatos'}) }}" data-tip="Planilha com todos os contatos, situação, consentimento e pasta" title="Planilha com todos os contatos, situação, consentimento e pasta"><i class="bi bi-people"></i><span class="waMenuItT">Exportar contatos da central</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="exportar" data-rotulo="Exportar elegíveis do envio" data-url="{{ path('whatsapp_envios_exportar', {tipo: 'elegiveis'}) }}" data-tip="Quem pode receber no público escolhido na aba Envios" title="Quem pode receber no público escolhido na aba Envios"><i class="bi bi-filetype-csv"></i><span class="waMenuItT">Exportar elegíveis do envio</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="exportar" data-rotulo="Exportar excluídos do envio" data-url="{{ path('whatsapp_envios_exportar', {tipo: 'excluidos'}) }}" data-tip="Quem ficou de fora e o motivo" title="Quem ficou de fora e o motivo"><i class="bi bi-filetype-csv"></i><span class="waMenuItT">Exportar excluídos do envio</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                        {% endif %}
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="rap" data-rotulo="Respostas rápidas" data-tip="Ver os atalhos disponíveis" title="Ver os atalhos disponíveis"><i class="bi bi-lightning-charge"></i><span class="waMenuItT">Respostas rápidas</span></button>
                         {% if central.ehPrimario %}
                             <button type="button" role="menuitem" class="waMenuIt" data-cfg="horario" data-rotulo="Horário e mensagens automáticas" data-tip="Expediente, boas-vindas e aviso de ausência" title="Expediente, boas-vindas e aviso de ausência"><i class="bi bi-clock"></i><span class="waMenuItT">Horário e mensagens automáticas</span></button>
                             <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="conexao" data-rotulo="Conexão e conformidade" data-tip="Número, termos, janela de 24 horas e sigilo" title="Número, termos, janela de 24 horas e sigilo"><i class="bi bi-shield-check"></i><span class="waMenuItT">Conexão e conformidade</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                        {% endif %}
+                        {# Fora do bloco do primário: vendo como colaborador a tela é a dele (ehPrimario falso), e o item
+                           continua aqui, marcado, para sair do modo pela engrenagem. #}
+                        {% if central.ehPrimario or central.vendoComo is not null %}
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="vercolab" data-rotulo="Ver como colaborador" data-tip="Mostra a central como ela aparece para quem não é o usuário primário" title="Mostra a central como ela aparece para quem não é o usuário primário"><i class="bi bi-eyeglasses"></i><span class="waMenuItT">Ver como colaborador</span><i class="bi bi-shield-lock waMenuCad"></i></button>
                         {% endif %}
                     </div>
                 </div>
@@ -113,6 +131,7 @@
                 <div class="waChatH" data-chat-topo hidden>
                     <span class="waAv" style="width:34px; height:34px; font-size:12.5px;" data-chat-av></span>
                     <button type="button" class="waChatBtn"><span class="waChatN" data-chat-nome></span><span class="waChatS" data-chat-sub></span></button>
+                    <button type="button" class="waIc" data-wa-seg-abrir data-tip="Verificar código e orientar o cliente contra golpe" title="Verificar código e orientar o cliente contra golpe" aria-label="Verificação de segurança"><i class="bi bi-shield-check"></i></button>
                     <button type="button" class="waIc" data-tip="Transferir atendimento" title="Transferir atendimento" aria-label="Transferir atendimento" data-topo-transferir><i class="bi bi-arrow-left-right"></i></button>
                     <button type="button" class="waIc" data-tip="Finalizar atendimento" title="Finalizar atendimento" aria-label="Finalizar atendimento" data-topo-finalizar><i class="bi bi-check2-circle"></i></button>
                     <button type="button" class="waIc" data-tip="Mais opções" title="Mais opções" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false" data-keb-abrir><i class="bi bi-three-dots-vertical"></i></button>
@@ -202,6 +221,9 @@
     </div>
 
     {% if central.ehPrimario %}
+        <div data-aba-painel="env" hidden>
+            {% include 'whatsapp/_aba_envios.html.twig' ignore missing %}
+        </div>
         <div data-aba-painel="con" hidden>
             {% include 'whatsapp/_aba_conexao.html.twig' ignore missing %}
         </div>
