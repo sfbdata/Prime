@@ -7,6 +7,7 @@ namespace App\Whatsapp\Service;
 use App\Entity\Auth\User;
 use App\Shared\Telefone\TelefoneE164;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
+use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
@@ -48,6 +49,7 @@ final readonly class ApresentacaoDaCentral
             'telefone' => $telefone,
             'iniciais' => self::iniciais('' === $nome ? '' : $nome),
             'cor' => self::CORES[((int) $contato->getId()) % \count(self::CORES)],
+            'foto' => $this->foto($contato),
             'ultimaEm' => $conversa->getUltimaMensagemEm()?->format(\DATE_ATOM),
             'ultimaDe' => match ($ultimaDirecao) {
                 DirecaoDaMensagem::Entrada->value => 'cli',
@@ -111,6 +113,17 @@ final readonly class ApresentacaoDaCentral
             'lidaPelaEquipe' => DirecaoDaMensagem::Entrada === $mensagem->getDirecao() && $lidaPelaEquipe,
             'codigo' => $this->codigoNaMensagem($mensagem),
         ];
+    }
+
+    /**
+     * O endereço da foto que a equipe escolheu para o contato (F78, PR 2.4b); nulo sem foto. O `v` muda a cada troca,
+     * para o navegador não mostrar a foto antiga.
+     */
+    public function foto(ContatoDoWhatsapp $contato): ?string
+    {
+        $chave = $contato->getFotoChave();
+
+        return null === $chave ? null : $this->urls->generate('whatsapp_painel_foto', ['id' => $contato->getId(), 'v' => substr(hash('sha256', $chave), 0, 12)]);
     }
 
     /**

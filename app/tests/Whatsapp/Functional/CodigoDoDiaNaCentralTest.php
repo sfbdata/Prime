@@ -81,7 +81,7 @@ final class CodigoDoDiaNaCentralTest extends JusPrimeWebTestCase
         self::assertStringContainsString('Código do dia', $botao->text());
         self::assertSame('', $botao->filter('b[data-wa-cod-dia]')->text(), 'o código vem pelo JS, nunca no HTML');
         self::assertStringContainsString('Muda às 00:00', (string) $botao->attr('data-tip'));
-        self::assertCount(1, $tela->filter('.waChat > .waChatH > .waChatBtn + button.waIc[data-wa-seg-abrir] > i.bi-shield-check'));
+        self::assertCount(1, $tela->filter('.waChat > .waChatH > .waChatBtn + button.waB2[data-painel-nomear] + button.waIc[data-wa-seg-abrir] > i.bi-shield-check'));
         self::assertCount(1, $tela->filter('.wa-tela > [data-wa-seg][hidden]'), 'o modal começa fechado');
         self::assertCount(1, $tela->filter('[data-wa-seg-resultado] .wa-seg-acoes-res > button.waB1[data-wa-seg-enviar][disabled] + button.waB2[data-wa-seg-copiar]'));
         self::assertCount(1, $tela->filter('.wa-seg-rodape > button.waB2[data-wa-seg-aviso][disabled] + .wa-seg-espaco'));

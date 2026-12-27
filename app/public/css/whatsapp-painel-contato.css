@@ -1,0 +1,50 @@
+/* WhatsApp, painel "Dados do contato" da central (PR 2.4b). Valores copiados do <style> do desenho
+   docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html (L43, L68, L92-110, L192-218), com os nomes de
+   classe do desenho, todos sob `.wa-tela`. Reaproveita do whatsapp.css: waC, waH, waIn, waL, waB1, waNota; e do
+   whatsapp-central.css: waIc, waAv, waMenu, waMenuIt, waCapt, waGrpN. */
+
+/* O nome no cabeçalho abre e fecha o painel (desenho L357: cursor pointer) */
+.wa-tela .waChatBtn { cursor:pointer; }
+
+/* Botão secundário do desenho */
+.wa-tela .waB2 { height:34px; padding:0 12px; border:1px solid #d3dde4; border-radius:3px; background:#fff; color:#12242f; font:inherit; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.wa-tela .waB2:hover { border-color:#0a6fa0; color:#0a6fa0; }
+
+/* Painel lateral */
+.wa-tela .waInfo { width:290px; min-width:240px; border-left:1px solid #d3dde4; background:#fff; overflow-y:auto; }
+.wa-tela .waInfoX { display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid #e6edf2; background:#f3f6f8; font-size:13px; font-weight:bold; color:#0b3550; }
+.wa-tela .waInfoH { padding:14px; text-align:center; border-bottom:1px solid #eef3f6; }
+.wa-tela .waSec { padding:11px 14px; border-bottom:1px solid #eef3f6; }
+.wa-tela .waSecT { font-size:11px; letter-spacing:.4px; color:#5b7383; text-transform:uppercase; margin:0 0 6px; }
+.wa-tela .waSel { width:100%; box-sizing:border-box; height:34px; border:1px solid #d3dde4; border-radius:3px; padding:0 9px; font:inherit; font-size:13px; background:#fff; }
+.wa-tela .waTa { width:100%; box-sizing:border-box; min-height:62px; border:1px solid #d3dde4; border-radius:3px; padding:8px 9px; font:inherit; font-size:13px; resize:vertical; }
+.wa-tela .waInfoH .waAv { color:#fff; }
+.wa-tela .waInfo a { color:inherit; }
+
+/* Mídia, links e docs */
+.wa-tela .waMidGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.wa-tela .waMidTile { border:1px solid #e6edf2; background:#fff; border-radius:6px; padding:0; cursor:pointer; overflow:hidden; display:flex; flex-direction:column; align-items:stretch; font:inherit; }
+.wa-tela .waMidTile:hover { border-color:#b7d6ea; box-shadow:0 2px 8px rgba(18,36,47,.08); }
+.wa-tela .waMidThumb { height:66px; display:flex; align-items:center; justify-content:center; position:relative; }
+.wa-tela .waMidThumb i { font-size:27px; }
+.wa-tela .waMidThumb img { width:100%; height:100%; object-fit:cover; }
+.wa-tela .waMidDoc { background:#f7fafc; }
+.wa-tela .waMidBadge { position:absolute; left:5px; bottom:5px; font-size:9px; font-weight:bold; letter-spacing:.3px; color:#fff; padding:1px 5px; border-radius:3px; }
+.wa-tela .waMidN { font-size:10.5px; color:#34505f; padding:4px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-top:1px solid #eef3f6; text-align:left; }
+
+/* Ações */
+.wa-tela .waAcBt { width:100%; display:flex; align-items:center; gap:10px; border:0; background:transparent; font:inherit; font-size:13px; color:#12242f; text-align:left; padding:8px 4px; cursor:pointer; border-radius:4px; }
+.wa-tela .waAcBt:hover { background:#f3f6f8; }
+.wa-tela .waAcBt i { font-size:15px; color:#5b7383; width:18px; }
+
+/* Linha de rodapé das janelas */
+.wa-tela .waLin { padding:11px 14px; border-bottom:1px solid #eef3f6; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+
+/* Janelas do desenho ("Vincular a uma pasta" L686-697 e a do arquivo L589-609) */
+.wa-tela .waJanela { position:fixed; inset:0; background:rgba(8,24,34,.55); z-index:200; display:flex; align-items:center; justify-content:center; padding:18px; }
+
+/* Recusa do servidor (o desenho não tem: a frase vem da regra do sistema) */
+.wa-tela .waPainelErro { color:#a3232b; margin-top:6px; }
+
+@media (max-width:1180px) { .wa-tela .waInfo { width:262px; } }
+@media (max-width:860px) { .wa-tela .waInfo { width:auto; border-left:0; border-top:1px solid #d3dde4; } }

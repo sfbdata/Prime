@@ -8,8 +8,9 @@
     Código do dia: escudo no cabeçalho (F54) e data-url-seguranca (F120).
     PR 2.3: engrenagem, botão direito da conversa, três pontinhos, transferir e finalizar no cabeçalho, etiquetas,
     respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
-    Fora deste PR: emoji, painel Dados do contato, pasta (2.4), bloquear e descadastrar (2.5), exportar e auditoria
-    (2.6), itens da engrenagem de envio e contatos (3.1).
+    PR 2.4b: painel Dados do contato (`_painel_contato`) e os botões do cabeçalho que levam a ele (`_painel_contato_topo`).
+    Fora deste PR: emoji, pasta no botão direito da conversa (2.4), bloquear e descadastrar (2.5), exportar e auditoria
+    (2.6).
     PR 3.1: a aba Envios (só o primário), pelo mesmo molde da Conexão (`_aba_envios`, rota whatsapp_envios_aba), e na
     engrenagem, só do primário, Importar contatos e as três planilhas (F34 a F37, desenho cfgItens L1295-1304).
 #}
@@ -131,13 +132,16 @@
                 <div class="waChatH" data-chat-topo hidden>
                     <span class="waAv" style="width:34px; height:34px; font-size:12.5px;" data-chat-av></span>
                     <button type="button" class="waChatBtn"><span class="waChatN" data-chat-nome></span><span class="waChatS" data-chat-sub></span></button>
+                    {% include 'whatsapp/_painel_contato_topo.html.twig' %}
                     <button type="button" class="waIc" data-wa-seg-abrir data-tip="Verificar código e orientar o cliente contra golpe" title="Verificar código e orientar o cliente contra golpe" aria-label="Verificação de segurança"><i class="bi bi-shield-check"></i></button>
                     <button type="button" class="waIc" data-tip="Transferir atendimento" title="Transferir atendimento" aria-label="Transferir atendimento" data-topo-transferir><i class="bi bi-arrow-left-right"></i></button>
+                    <button type="button" class="waIc" data-tip="Vincular a uma pasta" aria-label="Vincular a uma pasta" title="Vincular a uma pasta" data-painel-pasta-abrir><i class="bi bi-folder-plus"></i></button>
                     <button type="button" class="waIc" data-tip="Finalizar atendimento" title="Finalizar atendimento" aria-label="Finalizar atendimento" data-topo-finalizar><i class="bi bi-check2-circle"></i></button>
                     <button type="button" class="waIc" data-tip="Mais opções" title="Mais opções" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false" data-keb-abrir><i class="bi bi-three-dots-vertical"></i></button>
                 </div>
                 <div class="waCapt" data-keb-capt hidden></div>
                 <div class="waMenu" role="menu" data-keb-menu hidden>
+                    <button type="button" role="menuitem" class="waMenuIt" data-keb="dados"><i class="bi bi-person-vcard"></i><span class="waMenuItT">Dados do contato</span></button>
                     <button type="button" role="menuitem" class="waMenuIt" data-keb="nao-lida"><i class="bi bi-envelope"></i><span class="waMenuItT">Marcar como não lida</span></button>
                     <button type="button" role="menuitem" class="waMenuIt" data-keb="finalizar"><i class="bi bi-check2-circle"></i><span class="waMenuItT">Finalizar atendimento</span></button>
                     <button type="button" role="menuitem" class="waMenuIt" data-keb="exportar"><i class="bi bi-download"></i><span class="waMenuItT">Exportar conversa</span></button>
@@ -155,6 +159,8 @@
                 </div>
                 <div class="waVazio" data-vazio><i class="bi bi-chat-dots" style="font-size:34px; color:#9fb6c4;"></i><div>Escolha uma conversa à esquerda para começar o atendimento.</div></div>
             </section>
+
+            {% include 'whatsapp/_painel_contato.html.twig' %}
         </div>
     </div>
 

@@ -227,7 +227,7 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $topo->filter('.waChatH > button.waIc[data-topo-finalizar] > i.bi-check2-circle'));
         self::assertSame('Mais opções', $topo->filter('.waChatH > button.waIc[data-keb-abrir]')->attr('aria-label'));
         self::assertSame(
-            ['Marcar como não lida', 'Finalizar atendimento', 'Exportar conversa'],
+            ['Dados do contato', 'Marcar como não lida', 'Finalizar atendimento', 'Exportar conversa'],
             $tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt')->each(static fn (Crawler $n): string => $n->text()),
         );
         self::assertCount(1, $tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt[data-keb="exportar"] > i.bi.bi-download'));
