@@ -3,7 +3,9 @@
    WhatsApp - VS 17.12.26.dc.html): filtros, ordenação, divisor, atalhos, rascunhos, compositor. Todo texto vindo do
    JSON entra por textContent (nunca innerHTML com dado). PR 2.3: engrenagem (cfgItens L1269), botão direito da
    conversa (cvMenuItens L1415), três pontinhos (keb L1476), transferir e finalizar no cabeçalho, etiquetas, respostas
-   rápidas (no "+", na janela e no atalho / da caixa, B9) e as janelas rap, etq e trans (mdOpc L1614). Fora: emoji,
+   rápidas (no "+", na janela e no atalho / da caixa, B9) e as janelas rap, etq e trans (mdOpc L1614). PR 3.1: na
+   engrenagem, só do primário, Importar contatos (entrega a planilha à aba Envios) e as três planilhas. Código do
+   dia: o selo do balão (F64) e os dois envios do modal (F120, evento whatsapp:seguranca). Fora: emoji,
    menu de mensagem, painel Dados do contato, pasta, bloquear, exportar, auditoria, "digitando". */
 (function () {
   'use strict';
@@ -18,6 +20,7 @@
   const URL_LIDA = raiz.dataset.urlLida;
   const URL_RESPONDER = raiz.dataset.urlResponder;
   const URL_NOTA = raiz.dataset.urlNota;
+  const URL_SEGURANCA = raiz.dataset.urlSeguranca;
   const URL_ACAO = raiz.dataset.urlAcao;
   const URL_TRANSFERIR = raiz.dataset.urlTransferir;
   const URL_ETIQUETAR = raiz.dataset.urlEtiquetarConversa;
@@ -491,7 +494,32 @@
       estado.busca = termo ? (d.busca || null) : null;
       estado.carregouLista = true;
       pintarLista();
+      marcarCaixaAtualizada();
     }).catch(function () { /* falha de rede: mantém o que está na tela */ });
+  }
+
+  // Pré-carregamento (A10, C33; precarga.js): a lista carregada marca a hora da caixa, e o topo (F07) mostra
+  // "Caixa carregada na entrada do sistema · atualizada às HH:MM". Sem o precarga.js na página, nada muda.
+  function horaDaCaixa() {
+    return (window.BJWA && typeof window.BJWA.quando === 'function' && window.BJWA.quando()) || 0;
+  }
+
+  function pintarCache() {
+    const cache = document.querySelector('[data-wa-cache]');
+    const em = horaDaCaixa();
+    if (!cache) {
+      return;
+    }
+    const d = new Date(em);
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    cache.textContent = (cache.dataset.texto || '') + (em ? String(cache.dataset.atualizada || '').replace('{hora}', hm) : '');
+  }
+
+  function marcarCaixaAtualizada() {
+    if (window.BJWA && typeof window.BJWA.preload === 'function') {
+      window.BJWA.preload('central');
+    }
+    pintarCache();
   }
 
   function mudarFiltro(f) {
@@ -790,6 +818,7 @@
       balao.appendChild(el('div', null, 'Mensagem apagada por ' + quem + (em ? ' em ' + em : '')));
     } else {
       corpoMensagem(balao, m);
+      seloDoCodigo(balao, m);
     }
     const bh = el('div', 'waBh');
     bh.appendChild(document.createTextNode(hm(m.momento)));
@@ -845,6 +874,25 @@
     if (m.texto && m.tipo !== 'audio') {
       balao.appendChild(el('div', 'waTxt', m.texto));
     }
+  }
+
+  // Selo do código do dia no balão do cliente (F64, CODR do desenho L1114); o resultado vem do servidor.
+  const SELO_DO_CODIGO = {
+    confere: ['#eef7f1', '#15603c', 'bi-patch-check-fill', 'Código confere com o de hoje'],
+    vencido: ['#fdf6e6', '#7a5a07', 'bi-exclamation-triangle-fill', 'Código venceu à meia-noite, peça o de hoje'],
+    nao_confere: ['#fdecee', '#7f1c23', 'bi-x-octagon-fill', 'Código não confere, trate como golpe']
+  };
+  function seloDoCodigo(balao, m) {
+    const v = m.direcao === 'entrada' && m.codigo ? SELO_DO_CODIGO[m.codigo] : null;
+    if (!v) {
+      return;
+    }
+    const selo = el('div', 'waVer');
+    selo.style.background = v[0];
+    selo.style.color = v[1];
+    selo.appendChild(icone(v[2]));
+    selo.appendChild(document.createTextNode(v[3]));
+    balao.appendChild(selo);
   }
 
   function pintarMensagens(forcarFim) {
@@ -1204,6 +1252,35 @@
     });
   }
 
+  // ---------- código do dia (F120): os dois envios do modal vão para a conversa aberta ----------
+  // O modal (js/whatsapp/codigo-do-dia.js) pergunta se há conversa aberta ao abrir e pede o envio por evento.
+  document.addEventListener('whatsapp:seguranca-conversa', function (e) {
+    e.detail.temConversa = estado.selId !== null;
+  });
+  document.addEventListener('whatsapp:seguranca', function (e) {
+    const pedido = e.detail;
+    const id = estado.selId;
+    if (id === null) {
+      pedido.concluir(false, 'Abra uma conversa para enviar.');
+      return;
+    }
+    postar(urlDe(URL_SEGURANCA, id), { tipo: pedido.tipo, resultado: pedido.resultado || '' }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) { return { ok: r.ok, d: d }; });
+    }).then(function (res) {
+      if (!res.ok || !res.d || !res.d.ok) {
+        pedido.concluir(false, (res.d && res.d.erro) ? res.d.erro : 'Não foi possível enviar. Tente de novo.');
+        return;
+      }
+      if (estado.selId === id && res.d.mensagem && !estado.msgs.some(function (m) { return m.id === res.d.mensagem.id; })) {
+        estado.msgs.push(res.d.mensagem);
+        pintarMensagens(true);
+      }
+      carregarLista();
+      pedido.concluir(true, '');
+    }).catch(function () {
+      pedido.concluir(false, 'Não foi possível enviar. Verifique a conexão e tente de novo.');
+    });
+  });
   // ---------- atendimento (PR 2.3) ----------
   // Som de mensagem nova (engrenagem): o aviso curto do desenho (tocar() L938), quando o ciclo ao vivo traz conversa
   // cuja última mensagem é do cliente e chegou depois da consulta anterior.
@@ -1407,7 +1484,8 @@
     ord: function () { return estado.ord; },
     verfim: function () { return estado.verfim; },
     prev: function () { return estado.prev; },
-    arq: function () { return estado.verArq; }
+    arq: function () { return estado.verArq; },
+    vercolab: function () { return !!window.BJWhatsappVerComo && window.BJWhatsappVerComo.ativo(); }
   };
   function abrirCfg() {
     const abrir = elCfgMenu.hidden;
@@ -1421,6 +1499,11 @@
         rotular(b, (ligada() ? '✓ ' : '') + b.dataset.rotulo, b.dataset.cfg === 'som' ? (estado.som ? 'bi-volume-up' : 'bi-volume-mute') : null);
       }
     });
+    // sem a aba Envios na página (o servidor a recusou), não há onde importar
+    const importar = $('[data-cfg="importar"]');
+    if (importar) {
+      importar.hidden = !document.querySelector('[data-wa-envios]');
+    }
     mostrarMenu(elCfgMenu, elCfgCapt, elCfgAbrir, true);
   }
   function alternarPreferencia(campo, chave) {
@@ -1457,8 +1540,45 @@
     etq: function () { abrirModal('etq'); },
     rap: function () { abrirModal('rap'); },
     horario: function () { irParaConexao(); },
-    conexao: function () { irParaConexao(); }
+    conexao: function () { irParaConexao(); },
+    importar: importarContatos,
+    exportar: function (b) { window.location.href = b.dataset.url; },
+    // "Ver como colaborador" (F41, desenho L1308): a escolha do colaborador e a saída ficam em js/whatsapp/ver-como.js.
+    vercolab: function () {
+      if (window.BJWhatsappVerComo) {
+        window.BJWhatsappVerComo.alternar();
+      }
+    }
   };
+  // Importar contatos (F34, desenho L1297): o confirm() com a declaração, depois a planilha; ela vai para a aba Envios,
+  // que importa e mostra o resultado na nota. A última frase do confirm() do desenho (quem vem sem consentimento sai
+  // dos envios) não entra: consentimento não tira ninguém do envio (B14).
+  const DECLARACAO_DA_IMPORTACAO = 'Importar lista de contatos.\n\nDeclaro que os contatos desta planilha autorizaram ' +
+    'receber mensagens do escritório, e que a origem dessa autorização está indicada na coluna própria.';
+  function importarContatos() {
+    const envios = document.querySelector('[data-wa-envios]');
+    if (!envios || !window.confirm(DECLARACAO_DA_IMPORTACAO)) {
+      return;
+    }
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.csv,.txt';
+    inp.style.display = 'none';
+    inp.addEventListener('change', function () {
+      const arquivo = inp.files && inp.files[0];
+      if (arquivo) {
+        const aba = $('[data-aba="env"]');
+        if (aba) {
+          aba.click();
+        }
+        envios.dispatchEvent(new CustomEvent('wa-ev:importar', { detail: { arquivo: arquivo } }));
+      }
+      inp.remove();
+    });
+    inp.addEventListener('cancel', function () { inp.remove(); });
+    document.body.appendChild(inp);
+    inp.click();
+  }
   function irParaConexao() {
     const aba = $('[data-aba="con"]');
     if (aba) {
@@ -1980,7 +2100,7 @@
       fecharMenus();
       const acao = ACOES_CFG[b.dataset.cfg];
       if (acao) {
-        acao();
+        acao(b);
       }
     });
   });
@@ -2160,8 +2280,19 @@
     }
   });
 
-  // splash: some pela animação; depois sai do DOM
+  // splash: some pela animação; depois sai do DOM. Caixa carregada na entrada do sistema há menos de 1 h (C33, L1203):
+  // o rápido, que some em 0,9 s, com o texto do desenho. A hora é lida antes de a primeira lista remarcá-la.
   const splash = $('.waLoad');
+  const caixaEm = horaDaCaixa();
+  if (splash && caixaEm && Date.now() - caixaEm >= 0 && Date.now() - caixaEm < 3600000) {
+    splash.classList.remove('waLoadLento');
+    splash.classList.add('waLoadRap');
+    const txt = splash.querySelector('[data-load-txt]');
+    if (txt && splash.dataset.textoRapido) {
+      txt.textContent = splash.dataset.textoRapido;
+    }
+  }
+  pintarCache();
   if (splash) {
     splash.addEventListener('animationend', function (e) {
       if (e.target === splash) {

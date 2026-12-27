@@ -54,8 +54,8 @@ final class CatalogoFechadoDoConector
         'atualizar_cliente' => TipoDeFerramenta::Gravacao,
         'processos_da_pasta' => TipoDeFerramenta::Gravacao,
         'gravar_na_agenda' => TipoDeFerramenta::Gravacao,
-        // WhatsApp (6.10, PR 2.8 da spec whatsapp-api-oficial-1812): 5 de leitura (a `rascunhar_resposta` não grava nada) e 2
-        // de gravação (a `enviar_mensagem` sempre por proposta).
+        // WhatsApp (6.10, PR 2.8 da spec whatsapp-api-oficial-1812): 5 de leitura (a `rascunhar_resposta` não grava nada) e 3
+        // de gravação (a `enviar_mensagem` sempre por proposta; a `exportar_registro` veio no PR 2.8b).
         'ler_conversas' => TipoDeFerramenta::Leitura,
         'ler_conversa' => TipoDeFerramenta::Leitura,
         'buscar_mensagens' => TipoDeFerramenta::Leitura,
@@ -63,6 +63,7 @@ final class CatalogoFechadoDoConector
         'rascunhar_resposta' => TipoDeFerramenta::Leitura,
         'registrar_nota_interna' => TipoDeFerramenta::Gravacao,
         'enviar_mensagem' => TipoDeFerramenta::Gravacao,
+        'exportar_registro' => TipoDeFerramenta::Gravacao,
         // Confirmação (6.7).
         'confirmar_acao' => TipoDeFerramenta::Confirmacao,
     ];
@@ -96,6 +97,7 @@ final class CatalogoFechadoDoConector
         'rascunhar_resposta' => 'Rascunhar a resposta do WhatsApp',
         'registrar_nota_interna' => 'Registrar nota interna no WhatsApp',
         'enviar_mensagem' => 'Enviar mensagem pelo WhatsApp',
+        'exportar_registro' => 'Exportar o registro do atendimento do WhatsApp',
         'confirmar_acao' => 'Confirmar a ação proposta',
     ];
 

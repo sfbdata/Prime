@@ -16,16 +16,20 @@ use App\Shared\Telefone\TelefoneE164;
 use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\AtendimentoDoWhatsapp;
+use App\Whatsapp\Entity\CampanhaDoWhatsapp;
 use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
+use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Entity\ModeloDeAlerta;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDoModelo;
+use App\Whatsapp\Enum\MotivoForaDoEnvio;
 use App\Whatsapp\Enum\OrigemDaConexao;
 use App\Whatsapp\Enum\OrigemDoConsentimento;
 use App\Whatsapp\Enum\SituacaoDoModelo;
@@ -46,7 +50,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * - Ana: responsável A, pasta P2 oculta → só A;
  * - Zé: responsável A, sem pasta → só A.
  * O contato Solto não tem conversa: só o primário leva. Os modelos de mensagem (um escrito no BlueJus, um vindo da Meta)
- * também só o primário leva, sem o id da Meta e sem os componentes da Meta.
+ * também só o primário leva, sem o id da Meta e sem os componentes da Meta, e o envio em massa (só com a contagem da fila).
  */
 #[CoversClass(ColetorDoWhatsapp::class)]
 final class ColetorDoWhatsappTest extends KernelTestCase
@@ -92,7 +96,14 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         $this->em()->persist(new ConsentimentoDoWhatsapp($this->t1, $solto, TipoDeConsentimento::Concedido, OrigemDoConsentimento::Declaracao, new \DateTimeImmutable('2026-12-01 10:00'), 'DECLARACAO DO SOLTO'));
 
         $this->em()->persist(ModeloDoWhatsapp::criadoNoBluejus($this->t1, 'lembrete_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, 'CORPO DO LEMBRETE {{1}}', ['EXEMPLO DO LEMBRETE'], $this->a, new \DateTimeImmutable('2026-12-10 10:00')));
-        $this->em()->persist(ModeloDoWhatsapp::daMeta($this->t1, 'META-ID-DO-MODELO', 'boas_vindas', 'pt_BR', CategoriaDoModelo::Marketing, SituacaoDoModelo::Aprovado, 'CORPO DA META', [['type' => 'HEADER', 'example' => ['header_handle' => ['https://midia.da.meta/temporaria']]]], new \DateTimeImmutable('2026-12-10 10:00')));
+        $this->em()->persist($boasVindas = ModeloDoWhatsapp::daMeta($this->t1, 'META-ID-DO-MODELO', 'boas_vindas', 'pt_BR', CategoriaDoModelo::Marketing, SituacaoDoModelo::Aprovado, 'CORPO DA META', [['type' => 'HEADER', 'example' => ['header_handle' => ['https://midia.da.meta/temporaria']]]], new \DateTimeImmutable('2026-12-10 10:00')));
+        $this->em()->persist(new ModeloDeAlerta($this->t1, 'Prazo vencendo', 'TEXTO DO ALERTA DE PRAZO', $this->a, new \DateTimeImmutable('2026-12-10 10:00')));
+        $this->em()->persist(new ModeloDeAlerta($this->t2, 'Alerta do Beto', 'ALERTA DO BETO', $this->b, new \DateTimeImmutable('2026-12-10 10:00')));
+        $campanha = CampanhaDoWhatsapp::nova($this->t1, $boasVindas, ['VALOR DA CAMPANHA'], ['tipo' => 'todos'], $this->a, new \DateTimeImmutable('2026-12-11 10:00'));
+        $campanha->definirTotal(1);
+        $this->em()->persist($campanha);
+        $this->em()->persist(DestinoDaCampanha::naFila($campanha, $solto, 1, new \DateTimeImmutable('2026-12-11 10:00')));
+        $this->em()->persist(DestinoDaCampanha::fora($campanha, $pedro->getContato(), MotivoForaDoEnvio::Bloqueado, new \DateTimeImmutable('2026-12-11 10:00')));
         $this->em()->persist(ModeloDoWhatsapp::criadoNoBluejus($this->t2, 'modelo_do_beto', 'pt_BR', CategoriaDoModelo::Utilidade, 'CORPO DO BETO', [], $this->b, new \DateTimeImmutable('2026-12-10 10:00')));
 
         $this->conversa($this->t2, 'Beto', '5561999990007', 'TEXTO DO BETO', null, null);
@@ -135,8 +146,13 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         self::assertSame(['EXEMPLO DO LEMBRETE'], $dados['modelos'][1]['exemplos']);
         self::assertSame('PENDING', $dados['modelos'][1]['situacao']);
         self::assertSame('APPROVED', $dados['modelos'][0]['situacao']);
+        self::assertSame([['nome' => 'Prazo vencendo', 'texto' => 'TEXTO DO ALERTA DE PRAZO']], array_map(static fn (array $a): array => ['nome' => $a['nome'], 'texto' => $a['texto']], $dados['modelos_de_alerta']));
+        self::assertCount(1, $dados['campanhas']);
+        self::assertSame('boas_vindas (pt_BR)', $dados['campanhas'][0]['modelo']);
+        self::assertSame(['VALOR DA CAMPANHA'], $dados['campanhas'][0]['variaveis']);
+        self::assertSame(['fora' => 1, 'na_fila' => 1], $dados['campanhas'][0]['contatos_por_situacao']);
         self::assertSame('BYTES DO ANEXO DA MARIA', self::entradaCom($zip, 'anexos/foto'));
-        foreach (['TEXTO DO BETO', 'RESPOSTA RAPIDA DO T2', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1', 'META-ID-DO-MODELO', 'midia.da.meta', 'CORPO DO BETO'] as $fora) {
+        foreach (['TEXTO DO BETO', 'RESPOSTA RAPIDA DO T2', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1', 'META-ID-DO-MODELO', 'midia.da.meta', 'CORPO DO BETO', 'ALERTA DO BETO'] as $fora) {
             self::assertStringNotContainsString($fora, $tudo, $fora);
         }
     }
@@ -159,6 +175,8 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         self::assertArrayNotHasKey('respostas_rapidas', $dados);
         self::assertSame(['ETIQUETA DO PEDRO'], array_column($dados['conversas'], 'etiquetas', 'contato')['Pedro']);
         self::assertArrayNotHasKey('modelos', $dados);
+        self::assertArrayNotHasKey('modelos_de_alerta', $dados);
+        self::assertArrayNotHasKey('campanhas', $dados);
         self::assertSame(['Maria', 'Joao', 'Pedro'], array_column($dados['conversas'], 'contato'));
     }
 

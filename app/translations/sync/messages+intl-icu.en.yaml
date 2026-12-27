@@ -9,6 +9,10 @@ sync:
         status: Status
         ativa: Active
         falta_pasta_raiz: Root folder missing
+        precisa_reconectar: Needs reconnecting
+        precisa_reconectar_explicacao: 'Google stopped accepting access to this account, and sending to Drive stopped. Click "Reconnect account" and authorize again: the root folder stays the same.'
+        aviso_reconectar: The office Google Drive needs to be reconnected
+        aviso_reconectar_texto: 'Google stopped accepting access to the Drive account, and sending the folders stopped. Open the Drive screen and click "Reconnect account".'
         pasta_raiz: Root folder
         nao_informado: Not provided
         conectado_em: Connected on

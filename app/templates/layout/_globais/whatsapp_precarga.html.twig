@@ -1,0 +1,12 @@
+{#
+    Pré-carregamento da caixa do WhatsApp na entrada do sistema (spec whatsapp-api-oficial-1812, A10; desenho 22, C33 e
+    bj-wa-preload.js). Só para quem tem o WhatsApp no menu (as mesmas três travas do _sidebar). O JS faz uma consulta
+    leve à lista de conversas no máximo a cada 30 minutos e guarda no navegador só a hora e de quem é; a central usa
+    essa hora no splash rápido e no "atualizada às" do topo. Lógica em public/js/whatsapp/precarga.js.
+#}
+{% if app.user and current_tenant() and can_access_module('whatsapp') and recurso_visivel('whatsapp') and whatsapp_liberado() %}
+    <div id="bjWhatsappPrecarga" hidden
+         data-url="{{ path('whatsapp_central_conversas') }}"
+         data-dono="{{ current_tenant().id }}:{{ app.user.id }}"></div>
+    <script src="{{ asset('js/whatsapp/precarga.js') }}" defer></script>
+{% endif %}

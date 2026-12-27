@@ -45,8 +45,10 @@ final class QueriesDoLayoutTest extends JusPrimeWebTestCase
         // visita da pessoa: confere se está livre na conta e nas pessoas, e grava).
         // 02/12/2026: +1 dos Módulos do escritório (uma consulta por página, os desligados do escritório, guardada
         // em memória: o menu lateral, a barra do topo e o modal leem dela).
-        yield 'primário' => ['primario', 45];
-        yield 'colaborador' => ['colaborador', 42];
+        // 26/12/2026: +1 da janela que pede a OAB no Push Processual (as OABs ativas do escritório, uma consulta por
+        // página, só para quem vê o Push no menu; layout/_globais/janela_oab_monitorada).
+        yield 'primário' => ['primario', 46];
+        yield 'colaborador' => ['colaborador', 43];
     }
 
     #[DataProvider('pessoas')]

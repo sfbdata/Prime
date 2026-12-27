@@ -187,6 +187,27 @@ final class CodigoDoDiaTest extends TestCase
         self::assertTrue($codigo->estaNoTexto($escritorio, 'foi ' . substr($ontem, 0, 2) . '-' . substr($ontem, 2), $mensagem));
     }
 
+    #[TestDox('F64, o selo do balão: confere, vencido, não confere ou nenhum, no dia da mensagem')]
+    public function testResultadoNoTexto(): void
+    {
+        $escritorio = self::escritorio(7);
+        $codigo = $this->servico('2026-12-20 12:00:00');
+        $mensagem = new \DateTimeImmutable('2026-12-18 15:00:00');
+        $hoje = $codigo->doDia($escritorio, new \DateTimeImmutable('2026-12-18'));
+        $ontem = $codigo->doDia($escritorio, new \DateTimeImmutable('2026-12-17'));
+        $falso = 'ZZ' . substr($hoje, 2);
+        if (\in_array($falso, [$hoje, $ontem], true)) {
+            $falso = 'YY' . substr($hoje, 2);
+        }
+
+        self::assertSame(ResultadoDoCodigo::Confere, $codigo->resultadoNoTexto($escritorio, 'o código é ' . strtolower($hoje), $mensagem));
+        self::assertSame(ResultadoDoCodigo::Vencido, $codigo->resultadoNoTexto($escritorio, 'me passaram ' . CodigoDoDia::paraMostrar($ontem), $mensagem));
+        self::assertSame(ResultadoDoCodigo::Confere, $codigo->resultadoNoTexto($escritorio, $ontem . ' e depois ' . $hoje, $mensagem), 'o que confere vale sobre o vencido');
+        self::assertSame(ResultadoDoCodigo::NaoConfere, $codigo->resultadoNoTexto($escritorio, 'pediram o ' . $falso, $mensagem));
+        self::assertNull($codigo->resultadoNoTexto($escritorio, 'valor de 500 reais', $mensagem), '"de 500" não é código');
+        self::assertNull($codigo->resultadoNoTexto($escritorio, 'bom dia', $mensagem));
+    }
+
     public function testVencidoENaoConferePedemAviso(): void
     {
         self::assertTrue(ResultadoDoCodigo::Vencido->pedeAviso());

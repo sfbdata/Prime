@@ -7,8 +7,10 @@
     O código de hoje não vem no HTML: o JS pede a cada abertura (rota whatsapp_codigo_do_dia), e o "Verificar" confere
     no servidor (whatsapp_codigo_do_dia_conferir), com limite por usuário e registro na trilha.
 
-    Ficam para depois (spec, PRs seguintes): "Enviar nesta conversa" e "Enviar aviso ao cliente" (com o envio da 2.2),
-    "Avisar meus clientes" e "Avisar toda a base (Alerta)" (PR 5.2).
+    "Enviar nesta conversa" e "Enviar aviso ao cliente" mandam na conversa aberta da central (rota
+    whatsapp_central_seguranca, pelo js/whatsapp/central.js, que ouve o evento `whatsapp:seguranca`); sem conversa
+    aberta, ficam desligados (`segSemConv` do desenho).
+    Ficam para depois (PR 5.2): "Avisar meus clientes" e "Avisar toda a base (Alerta)".
 #}
 <div class="wa-seg" data-wa-seg hidden
      data-url-codigo="{{ path('whatsapp_codigo_do_dia') }}"
@@ -37,6 +39,7 @@
                     <div class="wa-seg-pronto-rotulo">{{ 'whatsapp.codigo_do_dia.texto_pronto'|trans }}</div>
                     <div class="waCp" data-wa-seg-pronto></div>
                     <div class="waLin wa-seg-acoes-res">
+                        <button type="button" class="waB1" data-wa-seg-enviar disabled><i class="bi bi-send"></i>{{ 'whatsapp.codigo_do_dia.enviar_na_conversa'|trans }}</button>
                         <button type="button" class="waB2" data-wa-seg-copiar><i class="bi bi-clipboard"></i>{{ 'whatsapp.codigo_do_dia.copiar'|trans }}</button>
                     </div>
                 </div>
@@ -47,6 +50,7 @@
                     {% endfor %}
                 </div>
                 <div class="waLin wa-seg-rodape">
+                    <button type="button" class="waB2" data-wa-seg-aviso disabled title="{{ 'whatsapp.codigo_do_dia.enviar_aviso_dica'|trans }}"><i class="bi bi-shield-check"></i>{{ 'whatsapp.codigo_do_dia.enviar_aviso'|trans }}</button>
                     <span class="wa-seg-espaco"></span>
                     <button type="button" class="waB2" data-wa-seg-fechar>{{ 'whatsapp.codigo_do_dia.fechar'|trans }}</button>
                 </div>

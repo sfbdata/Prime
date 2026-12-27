@@ -7,6 +7,7 @@ namespace App\TrabalhoExterno\Service;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Http\FonteDeUploadHttp;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use App\TrabalhoExterno\Armazenamento\ChavesDeTrabalhoExterno;
 use App\TrabalhoExterno\DTO\Autor;
 use App\TrabalhoExterno\Entity\DemandaExterna;
@@ -81,7 +82,7 @@ final class ArmazenadorDeDocumentos
     public function gravarComprovante(DemandaExterna $demanda, UploadedFile $arquivo, Autor $autor, \ArrayObject $gravados): DocumentoDemanda
     {
         $this->conferir($arquivo);
-        $mime = (string) $arquivo->getMimeType();
+        $mime = ConferenteDeTipoDeArquivo::tipoDoArquivo($arquivo->getPathname(), $arquivo->getMimeType() ?? '', $arquivo->getClientOriginalName());
         if (!in_array($mime, self::MIMES_DO_COMPROVANTE, true)) {
             throw new DadosInvalidos('O comprovante precisa ser um PDF ou uma imagem.');
         }

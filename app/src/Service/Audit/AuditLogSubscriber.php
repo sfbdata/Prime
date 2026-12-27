@@ -99,8 +99,11 @@ class AuditLogSubscriber
         ConexaoWhatsapp::class => ['tokenCifrado', 'atualizadaEm'],
         // Modelo de mensagem do WhatsApp (PR 2.5): configuração do escritório, auditada como a conexão. Criar, editar, excluir
         // e a situação que a Meta dá (aprovado, rejeitado, pausado) entram; os carimbos que mudam sozinhos a cada aviso ou
-        // sincronização da Meta só fariam ruído.
-        ModeloDoWhatsapp::class => ['situacaoDaMetaEm', 'sincronizadoEm', 'atualizadoEm'],
+        // sincronização da Meta só fariam ruído. Os `exemplos` das variáveis também ficam de fora (auditoria de 18/12/2026,
+        // B3): a Meta pede um valor de exemplo para cada {{n}} e muita gente digita o de um cliente de verdade (nome,
+        // data da audiência, número do processo), que ficaria no audit_log, que sobrevive ao modelo. O corpo continua
+        // auditado: é o texto do escritório, com as variáveis, sem o valor.
+        ModeloDoWhatsapp::class => ['situacaoDaMetaEm', 'sincronizadoEm', 'atualizadoEm', 'exemplos'],
     ];
 
     /**

@@ -26,7 +26,7 @@ final readonly class ApresentacaoDaCentral
     /** Cores dos avatares do desenho (as `cor` do dado de exemplo). */
     private const CORES = ['#0a6fa0', '#1e7b45', '#1f6f8a', '#1f8a5f', '#34505f', '#6a3f9c', '#7a5200', '#8a5a1f', '#a3232b'];
 
-    public function __construct(private UrlGeneratorInterface $urls)
+    public function __construct(private UrlGeneratorInterface $urls, private CodigoDoDia $codigoDoDia)
     {
     }
 
@@ -111,6 +111,7 @@ final readonly class ApresentacaoDaCentral
             'contato' => $mensagem->getContatoCompartilhado(),
             'reacoes' => null === $reacao ? [] : [['emoji' => $reacao, 'n' => 1]],
             'lidaPelaEquipe' => DirecaoDaMensagem::Entrada === $mensagem->getDirecao() && $lidaPelaEquipe,
+            'codigo' => $this->codigoNaMensagem($mensagem),
         ];
     }
 
@@ -123,6 +124,21 @@ final readonly class ApresentacaoDaCentral
         $chave = $contato->getFotoChave();
 
         return null === $chave ? null : $this->urls->generate('whatsapp_painel_foto', ['id' => $contato->getId(), 'v' => substr(hash('sha256', $chave), 0, 12)]);
+    }
+
+    /**
+     * O selo do código do dia no balão do cliente (F64): `confere`, `vencido`, `nao_confere` ou nulo. Só mensagem
+     * recebida e não apagada, conferida no dia em que chegou (o código de ontem numa mensagem de ontem confere).
+     */
+    private function codigoNaMensagem(MensagemDoWhatsapp $mensagem): ?string
+    {
+        $texto = $mensagem->getTexto();
+        $tenant = $mensagem->getTenant();
+        if (DirecaoDaMensagem::Entrada !== $mensagem->getDirecao() || null !== $mensagem->getApagadaEm() || null === $texto || '' === $texto || null === $tenant) {
+            return null;
+        }
+
+        return $this->codigoDoDia->resultadoNoTexto($tenant, $texto, $mensagem->getMomento())?->value;
     }
 
     /** O telefone como a tela mostra ("+55 61 98256-9322"); vazio quando o contato só tem o identificador da Meta. */

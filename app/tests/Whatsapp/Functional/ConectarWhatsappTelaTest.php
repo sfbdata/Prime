@@ -161,6 +161,7 @@ final class ConectarWhatsappTelaTest extends JusPrimeWebTestCase
 
         $novidades = $this->client->request('GET', '/novidades');
         self::assertCount(0, $novidades->filter('a[href="/whatsapp"]'));
+        self::assertCount(0, $novidades->filter('#bjWhatsappPrecarga'), 'sem o WhatsApp no menu, sem pré-carregamento');
     }
 
     #[TestDox('escritório não liberado pelo Master: 403 mesmo para o primário, e o item some do menu e do topo')]
@@ -175,6 +176,7 @@ final class ConectarWhatsappTelaTest extends JusPrimeWebTestCase
         $expediente = $this->client->request('GET', '/expediente');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $expediente->filter('a[href="/whatsapp"]'));
+        self::assertCount(0, $expediente->filter('#bjWhatsappPrecarga'), 'escritório não liberado, sem pré-carregamento');
     }
 
     #[TestDox('chave whatsapp desligada no Master: quem não é Master recebe "em preparação" (503)')]
@@ -209,6 +211,13 @@ final class ConectarWhatsappTelaTest extends JusPrimeWebTestCase
         $posicao = array_search('whatsapp', $atalhos, true);
         self::assertSame('trabalho', $atalhos[$posicao - 1] ?? null, 'ao lado do Trabalho Externo');
         self::assertSame('/whatsapp', $crawler->filter('nav .navtop-subnav > a[data-atalho="whatsapp"]')->attr('href'));
+
+        // A10: na entrada do sistema, quem tem o WhatsApp no menu leva o pré-carregamento da caixa (precarga.js).
+        $precarga = $crawler->filter('#bjWhatsappPrecarga[hidden]');
+        self::assertCount(1, $precarga);
+        self::assertSame('/whatsapp/central/conversas', $precarga->attr('data-url'));
+        self::assertMatchesRegularExpression('/^\d+:\d+$/', (string) $precarga->attr('data-dono'), 'escritório:usuário, sem dado pessoal');
+        self::assertCount(1, $crawler->filter('script[src*="js/whatsapp/precarga.js"][defer]'));
     }
 
     #[TestDox('menos de quatro declarações ou número curto: 422 com o aviso na nota do desenho, sem gravar nada')]

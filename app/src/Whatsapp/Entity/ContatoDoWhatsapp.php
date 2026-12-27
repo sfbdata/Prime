@@ -100,6 +100,13 @@ class ContatoDoWhatsapp implements TenantAware
         }
     }
 
+    /** O nome que o escritório deu ao contato (a planilha importada, a tela). Vazio volta a usar o do WhatsApp. */
+    public function definirNome(?string $nome): void
+    {
+        $nome = null === $nome ? '' : trim((string) preg_replace('/\s+/u', ' ', $nome));
+        $this->nome = '' === $nome ? null : mb_substr($nome, 0, 120);
+    }
+
     /**
      * O escritório corrigiu o cadastro pelo painel "Dados do contato" (F77, PR 2.4b): o nome vazio volta ao nome do
      * WhatsApp; o telefone nulo mantém o atual (como no desenho, campo vazio não apaga o número). A unicidade do

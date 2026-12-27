@@ -19,6 +19,7 @@ use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\Sha256DeArquivo;
 use App\Shared\Http\FonteDeUploadHttp;
 use App\Shared\Service\CompressaoDeArquivoArmazenado;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use App\Shared\Service\ResultadoCompressao;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -69,14 +70,15 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  *
  * O tipo é o que o finfo lê no conteúdo (`getMimeType()`), nunca a extensão do nome: executável ou
  * HTML renomeado para `.odt` chega como `application/x-dosexec`/`text/html` e é recusado. A única
- * vez em que a extensão entra na conta é para RESTRINGIR: `application/zip` com extensão de pacote
- * de escritório (ver `PACOTES_POR_EXTENSAO`) só passa se o pacote declarar o tipo por dentro, e programa ou
- * script é recusado pela extensão mesmo quando o conteúdo parece texto (`EXTENSOES_RECUSADAS`). O contêiner
- * do Office antigo (`application/CDFV2`) só vale com a extensão de um dos quatro tipos dele
- * (`OFFICE_ANTIGO_POR_EXTENSAO`). Ali só a extensão separa .doc de .msg (o contêiner é o mesmo): um
- * contêiner qualquer renomeado entra como o tipo da extensão, o que é aceitável porque o servidor nunca
- * o executa e a entrega o serve em sandbox. Nesses dois casos o arquivo é gravado com a extensão
- * conferida, não com a adivinhada do conteúdo (.bin ou .zip).
+ * vez em que a extensão entra na conta é para RESTRINGIR: programa ou script é recusado pela extensão mesmo
+ * quando o conteúdo parece texto (`EXTENSOES_RECUSADAS`), e o tipo genérico que o finfo às vezes devolve para
+ * arquivo legítimo (`application/zip` ou `application/octet-stream` num .docx com `docProps/` antes de `word/`,
+ * `application/CDFV2` num .doc, `application/octet-stream` num PDF com bytes antes do `%PDF-`) só vale como o tipo
+ * da extensão quando o conteúdo prova ({@see ConferenteDeTipoDeArquivo}). Pacote de escritório que não prova é
+ * recusado com "o conteúdo não é um arquivo .x válido". No Office antigo só a extensão separa .doc de .msg (o
+ * contêiner é o mesmo): um contêiner qualquer renomeado entra como o tipo da extensão, o que é aceitável porque o
+ * servidor nunca o executa e a entrega o serve em sandbox. Quando o tipo sai da extensão conferida, o arquivo é
+ * gravado com ela, não com a adivinhada do conteúdo (.bin ou .zip).
  */
 final class UploadPecaUseCase
 {
@@ -148,49 +150,6 @@ final class UploadPecaUseCase
         'url', 'scf', 'jnlp', 'msc', 'vb', 'wsc', 'ws', 'msh', 'ps2', 'shtml', 'mht', 'mhtml',
         'iqy', 'gadget', 'application', 'settingcontent-ms', 'appref-ms',
     ];
-
-    /**
-     * O finfo nem sempre reconhece um arquivo do Office antigo pelo identificador interno e devolve só o contêiner
-     * (`application/CDFV2`). Com uma destas extensões, o contêiner vale como o tipo dela; sem, é recusado.
-     */
-    private const OFFICE_ANTIGO_POR_EXTENSAO = [
-        'doc' => 'application/msword',
-        'xls' => 'application/vnd.ms-excel',
-        'ppt' => 'application/vnd.ms-powerpoint',
-        'msg' => 'application/vnd.ms-outlook',
-    ];
-
-    /**
-     * DOC-115: pacotes ZIP que o finfo às vezes devolve como `application/zip` genérico (ordem das
-     * entradas, gerador do arquivo). Extensão => o MIME que o pacote tem de declarar POR DENTRO.
-     *
-     * `application/zip` NÃO vale como ODT/ODS/ODP/PPTX por si só: com uma destas extensões o
-     * pacote é aberto (ZipArchive) e só passa se declarar o tipo coerente — no ODF, a entrada
-     * `mimetype`; no OOXML, a parte principal em `[Content_Types].xml`. Então o documento é gravado
-     * com o MIME do pacote. Zip qualquer renomeado para `.odt` é recusado, em vez de entrar como zip
-     * com cara de documento. Um `.zip` de verdade segue aceito como zip.
-     */
-    private const PACOTES_POR_EXTENSAO = [
-        'odt'  => 'application/vnd.oasis.opendocument.text',
-        'ods'  => 'application/vnd.oasis.opendocument.spreadsheet',
-        'odp'  => 'application/vnd.oasis.opendocument.presentation',
-        'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ];
-
-    /** A parte principal que o `[Content_Types].xml` de um OOXML declara, por MIME do pacote. */
-    private const PARTE_PRINCIPAL_OOXML = [
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'   => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'         => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml',
-    ];
-
-    /**
-     * Teto da leitura das entradas de controle (`mimetype`, `[Content_Types].xml`): nada de inflar
-     * zip bomb. O `[Content_Types].xml` cresce ~150 bytes por slide; 1 MB sobra.
-     */
-    private const LIMITE_ENTRADA_DE_CONTROLE = 1024 * 1024;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -317,7 +276,7 @@ final class UploadPecaUseCase
 
     /**
      * O tipo do arquivo pelo conteúdo, com as duas regras em que a extensão entra: recusar programa ou
-     * script e conferir o contêiner do Office antigo e o pacote de escritório.
+     * script e conferir pelo conteúdo o tipo genérico que o finfo devolveu ({@see ConferenteDeTipoDeArquivo}).
      *
      * @return array{string, ?string} o MIME que vale e a extensão conferida com que o arquivo é gravado
      *                                (null: a adivinhada do conteúdo)
@@ -326,61 +285,24 @@ final class UploadPecaUseCase
     {
         $mimeType = $file->getMimeType() ?? '';
 
-        // Ponto ou espaço no fim do nome some no Windows ("x.js." vira "x.js"): a extensão é lida sem eles.
-        $extensao = strtolower(pathinfo(rtrim($file->getClientOriginalName(), ". \t"), \PATHINFO_EXTENSION));
+        $extensao = ConferenteDeTipoDeArquivo::extensao($file->getClientOriginalName());
         if (\in_array($extensao, self::EXTENSOES_RECUSADAS, true)) {
             throw new \InvalidArgumentException(sprintf('Tipo de arquivo não permitido: .%s (programas e scripts não são aceitos).', $extensao));
         }
-        // Quando o tipo sai da extensão conferida (contêiner do Office antigo ou pacote de escritório),
-        // o arquivo também é gravado com ela: o adivinhado do conteúdo seria .bin ou .zip.
-        $extensaoConferida = null;
-        if ($mimeType === 'application/CDFV2' && isset(self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao])) {
-            $mimeType = self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao];
-            $extensaoConferida = $extensao;
+        // Quando o tipo sai da extensão conferida pelo conteúdo (pacote de escritório, Office antigo, PDF ou texto
+        // que o finfo devolveu como genérico), o arquivo também é gravado com ela: o adivinhado seria .bin ou .zip.
+        $provado = ConferenteDeTipoDeArquivo::tipoProvado($file->getPathname(), $mimeType, $extensao);
+        if ($provado !== null) {
+            return [$provado, $extensao];
         }
-        if ($mimeType === 'application/zip' && isset(self::PACOTES_POR_EXTENSAO[$extensao])) {
-            $extensaoConferida = $extensao;
-            $mimeType = self::mimeDoPacote($file->getPathname(), self::PACOTES_POR_EXTENSAO[$extensao])
-                ?? throw new \InvalidArgumentException(sprintf(
-                    '"%s": o conteúdo não é um arquivo .%s válido.',
-                    $file->getClientOriginalName(),
-                    $extensao,
-                ));
+        if (ConferenteDeTipoDeArquivo::pacoteGenerico($mimeType, $extensao)) {
+            throw new \InvalidArgumentException(sprintf(
+                '"%s": o conteúdo não é um arquivo .%s válido.',
+                $file->getClientOriginalName(),
+                $extensao,
+            ));
         }
 
-        return [$mimeType, $extensaoConferida];
-    }
-
-    /**
-     * O MIME do pacote quando o ZIP declara, por dentro, exatamente `$esperado`; null se não
-     * declara (zip genérico, outro tipo de pacote, arquivo ilegível).
-     */
-    private static function mimeDoPacote(string $caminho, string $esperado): ?string
-    {
-        $zip = new \ZipArchive();
-        if ($zip->open($caminho, \ZipArchive::RDONLY) !== true) {
-            return null;
-        }
-
-        try {
-            $parte = self::PARTE_PRINCIPAL_OOXML[$esperado] ?? null;
-
-            if ($parte === null) {
-                // ODF: a entrada `mimetype` traz o tipo do documento, sem mais nada.
-                $declarado = $zip->getFromName('mimetype', self::LIMITE_ENTRADA_DE_CONTROLE);
-
-                return \is_string($declarado) && trim($declarado) === $esperado ? $esperado : null;
-            }
-
-            // OOXML: a parte principal tem de estar declarada com o tipo do pacote.
-            $tipos = $zip->getFromName('[Content_Types].xml', self::LIMITE_ENTRADA_DE_CONTROLE);
-            if (!\is_string($tipos)) {
-                return null;
-            }
-
-            return preg_match('/ContentType\s*=\s*["\']' . preg_quote($parte, '/') . '["\']/i', $tipos) === 1 ? $esperado : null;
-        } finally {
-            $zip->close();
-        }
+        return [$mimeType, null];
     }
 }
